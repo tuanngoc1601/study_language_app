@@ -10,17 +10,21 @@ spring:
     hibernate:
       ddl-auto: validate
   session:
+    timeout: 30d
     jdbc:
       initialize-schema: never
-  autoconfigure:
-    # Spring Session JDBC bật lại ở kế hoạch 02 (bảng phiên tạo bằng Flyway).
-    exclude: org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
 
 server:
   forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:false}
 
 management:
   health:
