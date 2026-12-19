@@ -13,6 +13,9 @@ java {
 	}
 }
 
+// Container dev (docker compose) build vào thư mục riêng để chạy song song với test.
+providers.environmentVariable("RECALLO_BUILD_DIR").orNull?.let { layout.buildDirectory = file(it) }
+
 repositories {
 	mavenCentral()
 }

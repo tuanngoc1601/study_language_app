@@ -26,7 +26,7 @@ services:
   backend:
     image: eclipse-temurin:25-jdk
     working_dir: /workspace
-    command: ./gradlew bootRun --no-daemon
+    command: ./gradlew bootRun --no-daemon --project-cache-dir /tmp/gradle-project
     volumes:
       - ./backend:/workspace
       - gradle-cache:/root/.gradle
@@ -35,6 +35,7 @@ services:
         required: false
     environment:
       DB_URL: jdbc:postgresql://db:5432/recallo
+      RECALLO_BUILD_DIR: /tmp/recallo-build
       MAIL_HOST: mail
       MAIL_PORT: "1025"
       APP_BASE_URL: http://localhost:${FRONTEND_PORT:-5173}
