@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useBlocker, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { PageHeader } from '@/app/layout/PageHeader'
@@ -21,7 +21,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { ApiError } from '@/lib/api/errors'
 import { normalize } from '@/lib/text'
 import { checkDuplicates, ENTRIES_KEY, useBulkCreate, useDeck } from './api'
-import { MAX_BULK_ROWS, parseBulk } from './bulk'
+import { MAX_BULK_ROWS, parseBulk, type BulkRow } from './bulk'
 import { useDebouncedValue } from './use-debounced-value'
 
 const PREVIEW_DEBOUNCE_MS = 300
@@ -32,6 +32,17 @@ const DECK_GONE_TOAST = 'deck-gone'
 const LIMIT_MESSAGE = `Mỗi lần thêm tối đa ${MAX_BULK_ROWS} từ`
 
 const isNotFound = (error: unknown) => error instanceof ApiError && error.status === 404
+
+/** "items[3].vi" → số dòng của phần tử thứ 3 đã gửi; mỗi dòng giữ lỗi đầu tiên. */
+function itemErrorsByLine(error: ApiError, sent: BulkRow[]): Map<number, string> {
+  const byLine = new Map<number, string>()
+  for (const [field, message] of Object.entries(error.fieldErrors)) {
+    const match = /^items\[(\d+)\]/.exec(field)
+    const row = match ? sent[Number(match[1])] : undefined
+    if (row && !byLine.has(row.line)) byLine.set(row.line, message)
+  }
+  return new Map([...byLine].sort(([a], [b]) => a - b))
+}
 
 export function BulkImportPage() {
   const { deckId = '' } = useParams()
@@ -44,19 +55,32 @@ export function BulkImportPage() {
   const [text, setText] = useState('')
   const debounced = useDebouncedValue(text, PREVIEW_DEBOUNCE_MS)
   const settled = debounced === text
-  const rows = useMemo(() => parseBulk(debounced), [debounced])
+  // Lỗi máy chủ trả theo items[i] cho lần lưu trước, đã quy về số dòng; sửa văn bản là bỏ.
+  const [serverErrors, setServerErrors] = useState<ReadonlyMap<number, string>>(new Map())
+  const rows = useMemo(
+    () => parseBulk(debounced).map((row) => (row.error ? row : { ...row, error: serverErrors.get(row.line) })),
+    [debounced, serverErrors],
+  )
   const validRows = rows.filter((row) => !row.error)
   const errorCount = rows.length - validRows.length
 
-  // Bộ đã bị xóa (tab khác): về danh sách, báo đúng một lần.
+  // Đã lưu xong / bộ đã mất thì không chặn việc rời trang nữa.
+  const saved = useRef(false)
+  const blocker = useBlocker(() => !saved.current && text.trim() !== '')
+
+  // Bộ đã bị xóa (tab khác): về danh sách, báo đúng một lần, không hỏi giữ văn bản (không còn chỗ để lưu).
   const leaving = useRef(false)
-  const gone = isNotFound(deckQuery.error)
-  useEffect(() => {
-    if (!gone || leaving.current) return
+  const leaveGoneDeck = useCallback(() => {
+    if (leaving.current) return
     leaving.current = true
+    saved.current = true
     toast.error(DECK_GONE_MESSAGE, { id: DECK_GONE_TOAST })
     navigate('/decks', { replace: true })
-  }, [gone, navigate])
+  }, [navigate])
+  const gone = isNotFound(deckQuery.error)
+  useEffect(() => {
+    if (gone) leaveGoneDeck()
+  }, [gone, leaveGoneDeck])
 
   // Kiểm tra trùng một lần cho cả văn bản (tối đa MAX_DUPLICATE_CHECK đáp án đầu tiên).
   const answers = useMemo(() => {
@@ -83,10 +107,6 @@ export function BulkImportPage() {
     return map
   }, [duplicatesQuery.data])
 
-  // Đã lưu xong thì không chặn việc rời trang nữa.
-  const saved = useRef(false)
-  const blocker = useBlocker(() => !saved.current && text.trim() !== '')
-
   const tooMany = validRows.length > MAX_BULK_ROWS
   const disabled = !settled || validRows.length === 0 || tooMany || bulkCreate.isPending
   const label =
@@ -95,8 +115,9 @@ export function BulkImportPage() {
       : `Lưu ${validRows.length} từ`
 
   function save() {
+    const sent = validRows
     bulkCreate.mutate(
-      { deckId, items: validRows.map((row) => ({ en: row.en, vi: row.vi })) },
+      { deckId, items: sent.map((row) => ({ en: row.en, vi: row.vi })) },
       {
         onSuccess: ({ created }) => {
           saved.current = true
@@ -104,10 +125,12 @@ export function BulkImportPage() {
           navigate(`/decks/${deckId}`)
         },
         onError: (error) => {
+          const lineErrors = error instanceof ApiError ? itemErrorsByLine(error, sent) : new Map<number, string>()
           if (isNotFound(error)) {
-            saved.current = true
-            toast.error(DECK_GONE_MESSAGE, { id: DECK_GONE_TOAST })
-            navigate('/decks', { replace: true })
+            leaveGoneDeck()
+          } else if (lineErrors.size > 0) {
+            setServerErrors(lineErrors)
+            toast.error(`Dòng ${[...lineErrors.keys()].join(', ')} không hợp lệ`)
           } else {
             toast.error(error instanceof ApiError ? error.message : 'Không lưu được, thử lại sau')
           }
@@ -144,7 +167,10 @@ export function BulkImportPage() {
           id={inputId}
           aria-describedby={hintId}
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            setText(event.target.value)
+            if (serverErrors.size > 0) setServerErrors(new Map())
+          }}
           className="min-h-48 font-mono"
           spellCheck={false}
         />

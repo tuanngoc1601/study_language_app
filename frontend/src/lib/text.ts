@@ -34,3 +34,14 @@ export function splitAnswers(text: string): string[] {
 export function hasAnswer(answers: string[]): boolean {
   return answers.some((answer) => normalize(answer) !== '')
 }
+
+/** Bỏ đáp án trùng sau chuẩn hóa, giữ cái đầu tiên (như Text.cleanAnswers ở backend). */
+export function uniqueAnswers(answers: string[]): string[] {
+  const seen = new Set<string>()
+  return answers.filter((answer) => {
+    const key = normalize(answer)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}

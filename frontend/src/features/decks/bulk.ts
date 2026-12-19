@@ -1,4 +1,5 @@
 import { hasAnswer, splitAnswers } from '@/lib/text'
+import { answerLimitError } from './answers'
 
 export const MAX_BULK_ROWS = 500
 
@@ -23,6 +24,7 @@ export function parseBulk(text: string): BulkRow[] {
     else if (parts.length > 2) error = 'Có nhiều hơn một dấu "="'
     else if (!hasAnswer(en)) error = 'Thiếu phần tiếng Anh'
     else if (!hasAnswer(vi)) error = 'Thiếu phần tiếng Việt'
+    else error = answerLimitError(en) ?? answerLimitError(vi)
     return [{ line: index + 1, raw, en, vi, error }]
   })
 }
