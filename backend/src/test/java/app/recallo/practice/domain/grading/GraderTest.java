@@ -193,4 +193,26 @@ class GraderTest {
 			assertTimeoutPreemptively(Duration.ofSeconds(1), () -> Grader.grade(typed, answers, lang));
 		}
 	}
+
+	@Test
+	@DisplayName("Điểm phiên theo thang 100, làm tròn")
+	void scoresOnHundredPointScaleRounded() {
+		assertThat(Grader.sessionScore(List.of(Grade.CORRECT, Grade.NEAR, Grade.WRONG))).isEqualTo(50);
+		assertThat(Grader.sessionScore(List.of(Grade.CORRECT, Grade.CORRECT, Grade.WRONG))).isEqualTo(67);
+		assertThat(Grader.sessionScore(List.of(Grade.CORRECT, Grade.WRONG, Grade.WRONG))).isEqualTo(33);
+		assertThat(Grader.sessionScore(List.of(Grade.CORRECT))).isEqualTo(100);
+	}
+
+	@Test
+	@DisplayName("Phiên rỗng được 0 điểm")
+	void emptySessionScoresZero() {
+		assertThat(Grader.sessionScore(List.of())).isZero();
+	}
+
+	@Test
+	@DisplayName("Mốc .5 làm tròn lên")
+	void roundsHalfUp() {
+		assertThat(Grader.sessionScore(List.of(Grade.NEAR, Grade.WRONG, Grade.WRONG, Grade.WRONG))).isEqualTo(13);
+		assertThat(Grader.sessionScore(List.of(Grade.NEAR))).isEqualTo(50);
+	}
 }

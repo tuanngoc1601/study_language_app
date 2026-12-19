@@ -77,6 +77,14 @@ Trước khi báo xong: test backend + test, typecheck, lint, build frontend đ�
 - Mỗi endpoint có `@Operation(operationId = "...")` cố định (vd. `listDecks`, `bulkCreateEntries`); thêm endpoint thì
   đặt tên rồi cập nhật hợp đồng OpenAPI (mục Quy ước).
 
+## Module practice (chấm điểm)
+
+- `app.recallo.practice.domain.grading` là Java thuần, không phụ thuộc Spring, không trạng thái: `Grader` (`grade`,
+  `typoLimit`, `sessionScore`), `RetryQueue.askAgain`, `CharDiff` (Levenshtein + diff), `EnglishForms` (khai triển
+  viết tắt, tối đa 64 dạng). Chuyển nguyên hành vi từ `git show 0a4798c:src/lib/grading.ts`.
+- `Grade` / `Lang` nằm ở `app.recallo.shared` để module khác dùng được. "Ký tự" luôn là code point Unicode.
+- Tiếng Anh dùng Levenshtein có ngưỡng nên chi phí chấm tỉ lệ với độ dài: kế hoạch 05 phải giới hạn độ dài câu gõ.
+
 ## Quy trình
 
 Dùng plugin **Superpowers**: brainstorming → writing-plans → TDD → verification-before-completion →

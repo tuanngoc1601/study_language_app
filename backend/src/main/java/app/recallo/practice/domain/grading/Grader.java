@@ -1,5 +1,6 @@
 package app.recallo.practice.domain.grading;
 
+import app.recallo.shared.Grade;
 import app.recallo.shared.Lang;
 import app.recallo.shared.text.Text;
 import java.util.List;
@@ -16,6 +17,22 @@ public final class Grader {
 			return 0;
 		}
 		return answerLength <= 10 ? 1 : 2;
+	}
+
+	/**
+	 * Điểm phiên 0–100: trung bình (đúng 1, gần đúng 0,5, sai 0) của lần trả lời đầu mỗi câu. Tính bằng số nguyên
+	 * theo nửa điểm để mốc .5 làm tròn lên, không lệch do số thực.
+	 */
+	public static int sessionScore(List<Grade> firstGrades) {
+		int n = firstGrades.size();
+		if (n == 0) {
+			return 0;
+		}
+		int halves = 0;
+		for (Grade g : firstGrades) {
+			halves += g == Grade.CORRECT ? 2 : g == Grade.NEAR ? 1 : 0;
+		}
+		return (halves * 100 + n) / (2 * n);
 	}
 
 	private static List<String> formsOf(String text, Lang lang) {
