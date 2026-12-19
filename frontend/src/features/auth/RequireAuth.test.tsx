@@ -14,6 +14,7 @@ function renderAt(path: string) {
   const router = createMemoryRouter(
     [
       { path: '/login', element: <Where /> },
+      { path: '/', element: <RequireAuth><p>trang chủ</p></RequireAuth> },
       { path: '/decks', element: <RequireAuth><p>nội dung riêng</p></RequireAuth> },
     ],
     { initialEntries: [path] },
@@ -44,4 +45,14 @@ it('đang tải → khung xương, rồi đã đăng nhập → hiện nội dun
   renderAt('/decks')
   expect(screen.getByRole('status', { name: 'Đang tải' })).toBeInTheDocument()
   expect(await screen.findByText('nội dung riêng')).toBeInTheDocument()
+})
+
+it('chưa đăng nhập ở gốc / → chuyển tới đúng /login (không có next)', async () => {
+  server.use(
+    http.get('*/api/v1/me', () =>
+      HttpResponse.json({ code: 'UNAUTHENTICATED', status: 401, detail: 'Bạn cần đăng nhập' }, { status: 401 }),
+    ),
+  )
+  renderAt('/')
+  expect(await screen.findByText('vị trí: /login')).toBeInTheDocument()
 })

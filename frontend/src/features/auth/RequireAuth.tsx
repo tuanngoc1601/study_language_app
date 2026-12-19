@@ -17,7 +17,9 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const { pathname, search } = useLocation()
   if (me.isPending) return <PageSkeleton />
   if (me.data == null) {
-    return <Navigate to={'/login?next=' + encodeURIComponent(pathname + search)} replace />
+    // next mặc định là "/" nên bỏ qua khi đang ở gốc.
+    const isRoot = pathname === '/' && search === ''
+    return <Navigate to={isRoot ? '/login' : '/login?next=' + encodeURIComponent(pathname + search)} replace />
   }
   return children
 }
