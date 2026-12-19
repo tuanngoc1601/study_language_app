@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: recallo
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/recallo}
+    username: ${DB_USER:recallo}
+    password: ${DB_PASSWORD:recallo}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  session:
+    jdbc:
+      initialize-schema: never
+  autoconfigure:
+    # Spring Session JDBC bật lại ở kế hoạch 02 (bảng phiên tạo bằng Flyway).
+    exclude: org.springframework.boot.session.jdbc.autoconfigure.JdbcSessionAutoConfiguration
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+
+server:
+  forward-headers-strategy: framework
+
+management:
+  health:
+    mail:
+      # Máy chủ email lỗi không được làm backend bị coi là chết (healthcheck Docker).
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /api/v1/openapi.json
