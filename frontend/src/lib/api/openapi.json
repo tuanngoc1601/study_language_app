@@ -420,6 +420,34 @@
         "tags" : [ "entry-controller" ]
       }
     },
+    "/api/v1/entries/bulk" : {
+      "post" : {
+        "operationId" : "createBulk",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BulkEntryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BulkEntryResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "entry-controller" ]
+      }
+    },
     "/api/v1/entries/duplicates" : {
       "post" : {
         "operationId" : "duplicates",
@@ -580,6 +608,51 @@
   },
   "components" : {
     "schemas" : {
+      "BulkEntryRequest" : {
+        "type" : "object",
+        "properties" : {
+          "deckId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BulkItem"
+            }
+          }
+        },
+        "required" : [ "deckId" ]
+      },
+      "BulkEntryResponse" : {
+        "type" : "object",
+        "properties" : {
+          "created" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "BulkItem" : {
+        "type" : "object",
+        "properties" : {
+          "en" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "vi" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
       "CsrfResponse" : {
         "type" : "object",
         "properties" : {

@@ -45,6 +45,15 @@ public final class VocabularyDtos {
 			String note) {
 	}
 
+	public record BulkItem(List<String> en, List<String> vi, String note) {
+	}
+
+	public record BulkEntryRequest(@NotNull(message = "Cần chọn bộ từ") UUID deckId, List<BulkItem> items) {
+	}
+
+	public record BulkEntryResponse(int created) {
+	}
+
 	/** {@code null} = giữ nguyên; đổi {@code deckId} là chuyển bộ. */
 	public record EntryPatch(UUID deckId, List<String> en, List<String> vi, String note) {
 	}

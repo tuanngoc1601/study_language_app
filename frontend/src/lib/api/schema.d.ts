@@ -196,6 +196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/entries/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createBulk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/entries/duplicates": {
         parameters: {
             query?: never;
@@ -264,6 +280,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        BulkEntryRequest: {
+            /** Format: uuid */
+            deckId: string;
+            items?: components["schemas"]["BulkItem"][];
+        };
+        BulkEntryResponse: {
+            /** Format: int32 */
+            created?: number;
+        };
+        BulkItem: {
+            en?: string[];
+            note?: string;
+            vi?: string[];
+        };
         CsrfResponse: {
             headerName?: string;
             token?: string;
@@ -760,6 +790,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["EntryResponse"];
+                };
+            };
+        };
+    };
+    createBulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BulkEntryResponse"];
                 };
             };
         };

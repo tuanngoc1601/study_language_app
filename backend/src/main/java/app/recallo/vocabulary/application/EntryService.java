@@ -1,6 +1,7 @@
 package app.recallo.vocabulary.application;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -24,6 +25,9 @@ import app.recallo.vocabulary.persistence.DeckRepository;
 import app.recallo.vocabulary.persistence.EntryRepository;
 import app.recallo.vocabulary.persistence.EntrySearchRepository;
 import app.recallo.vocabulary.persistence.EntrySearchRepository.Sort;
+import app.recallo.vocabulary.web.VocabularyDtos.BulkEntryRequest;
+import app.recallo.vocabulary.web.VocabularyDtos.BulkEntryResponse;
+import app.recallo.vocabulary.web.VocabularyDtos.BulkItem;
 import app.recallo.vocabulary.web.VocabularyDtos.DuplicateRequest;
 import app.recallo.vocabulary.web.VocabularyDtos.DuplicateResponse;
 import app.recallo.vocabulary.web.VocabularyDtos.EntryPage;
@@ -40,6 +44,8 @@ public class EntryService {
 	static final int MAX_PAGE_SIZE = 100;
 
 	static final int MAX_DUPLICATES = 10;
+
+	static final int MAX_BULK_ITEMS = 500;
 
 	private final EntryRepository entries;
 
@@ -66,6 +72,35 @@ public class EntryService {
 		Cleaned c = EntryValidator.validateOrThrow(request.en(), request.vi(), request.note());
 		Entry entry = Entry.create(userId, request.deckId(), c.en(), c.vi(), c.note(), clock.instant());
 		return toResponse(entries.saveAndFlush(entry));
+	}
+
+	/** Thêm nhiều từ: tất cả hoặc không; cả lô dùng chung một thời điểm tạo. */
+	@Transactional
+	public BulkEntryResponse createBulk(UUID userId, BulkEntryRequest request) {
+		decks.requireOwned(userId, request.deckId());
+		List<BulkItem> items = request.items() == null ? List.of() : request.items();
+		if (items.isEmpty()) {
+			throw new ValidationException(List.of(new FieldError("items", "Cần ít nhất một từ")));
+		}
+		if (items.size() > MAX_BULK_ITEMS) {
+			throw new ValidationException(List.of(new FieldError("items", "Mỗi lần thêm tối đa 500 từ")));
+		}
+		List<FieldError> errors = new java.util.ArrayList<>();
+		List<Cleaned> cleaned = new java.util.ArrayList<>(items.size());
+		for (int i = 0; i < items.size(); i++) {
+			BulkItem item = items.get(i);
+			cleaned.add(item == null ? EntryValidator.validate(null, null, null, "items[" + i + "].", errors)
+					: EntryValidator.validate(item.en(), item.vi(), item.note(), "items[" + i + "].", errors));
+		}
+		if (!errors.isEmpty()) {
+			throw new ValidationException(errors);
+		}
+		Instant now = clock.instant();
+		entries.saveAll(cleaned.stream()
+			.map(c -> Entry.create(userId, request.deckId(), c.en(), c.vi(), c.note(), now))
+			.toList());
+		entries.flush();
+		return new BulkEntryResponse(cleaned.size());
 	}
 
 	@Transactional(readOnly = true)

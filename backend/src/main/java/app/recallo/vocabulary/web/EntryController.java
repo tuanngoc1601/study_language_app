@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import app.recallo.identity.AuthUser;
 import app.recallo.vocabulary.application.EntryService;
+import app.recallo.vocabulary.web.VocabularyDtos.BulkEntryRequest;
+import app.recallo.vocabulary.web.VocabularyDtos.BulkEntryResponse;
 import app.recallo.vocabulary.web.VocabularyDtos.DuplicateRequest;
 import app.recallo.vocabulary.web.VocabularyDtos.DuplicateResponse;
 import app.recallo.vocabulary.web.VocabularyDtos.EntryPage;
@@ -39,6 +41,13 @@ class EntryController {
 	@ResponseStatus(HttpStatus.CREATED)
 	EntryResponse create(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody EntryRequest request) {
 		return entries.create(user.id(), request);
+	}
+
+	@PostMapping("/api/v1/entries/bulk")
+	@ResponseStatus(HttpStatus.CREATED)
+	BulkEntryResponse createBulk(@AuthenticationPrincipal AuthUser user,
+			@Valid @RequestBody BulkEntryRequest request) {
+		return entries.createBulk(user.id(), request);
 	}
 
 	@GetMapping("/api/v1/entries")
