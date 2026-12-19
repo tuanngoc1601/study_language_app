@@ -7,6 +7,7 @@ import app.recallo.identity.application.ProfileService.Profile;
 import app.recallo.identity.domain.Emails;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 /** DTO của API tài khoản. */
 public final class AuthDtos {
@@ -19,6 +20,33 @@ public final class AuthDtos {
 
 		public LoginRequest {
 			// Chuẩn hóa trước khi validate: "  Ngoc@Gmail.com " là cùng tài khoản với "ngoc@gmail.com".
+			email = Emails.normalize(email);
+		}
+
+	}
+
+	public record RegisterRequest(@Email(message = "Email không hợp lệ") @NotBlank(message = "Email không hợp lệ") String email,
+			@Size(min = 8, max = 128, message = "Mật khẩu cần 8–128 ký tự") String password,
+			@Size(min = 1, max = 60, message = "Tên hiển thị cần 1–60 ký tự") String displayName) {
+
+		public RegisterRequest {
+			email = Emails.normalize(email);
+			displayName = displayName == null ? "" : displayName.strip();
+			// Thiếu mật khẩu cũng là sai độ dài (@Size bỏ qua null).
+			password = password == null ? "" : password;
+		}
+
+	}
+
+	public record RegisterResponse(String email) {
+	}
+
+	public record VerifyEmailRequest(@NotBlank(message = "Thiếu mã xác minh") String token) {
+	}
+
+	public record EmailRequest(@Email(message = "Email không hợp lệ") @NotBlank(message = "Email không hợp lệ") String email) {
+
+		public EmailRequest {
 			email = Emails.normalize(email);
 		}
 
