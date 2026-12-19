@@ -6,7 +6,7 @@ import {
   type QueryClient,
 } from '@tanstack/react-query'
 import { api } from '@/lib/api/client'
-import { unwrap } from '@/lib/api/errors'
+import { ApiError, unwrap } from '@/lib/api/errors'
 
 export interface Deck {
   id: string
@@ -61,6 +61,10 @@ export const deckKey = (id: string) => ['decks', id] as const
 export const entriesKey = (deckId: string | undefined, q: string, sort: EntrySort) =>
   ['entries', deckId, q, sort] as const
 
+/** Không thử lại khi tài nguyên không tồn tại (404); lỗi tạm thời vẫn thử tối đa 3 lần. */
+const retryUnlessNotFound = (failureCount: number, error: unknown) =>
+  !(error instanceof ApiError && error.status === 404) && failureCount < 3
+
 /** Sau mỗi thao tác ghi: số từ của bộ thay đổi và danh sách từ cũ đi. */
 async function invalidateAll(client: QueryClient) {
   await Promise.all([
@@ -79,6 +83,7 @@ export function useDecks() {
 export function useDeck(id: string) {
   return useQuery({
     queryKey: deckKey(id),
+    retry: retryUnlessNotFound,
     queryFn: async () =>
       (await unwrap(await api.GET('/api/v1/decks/{id}', { params: { path: { id } } }))) as Deck,
   })
@@ -108,13 +113,20 @@ export function useDeleteDeck() {
     mutationFn: async (id: string) => {
       await unwrap(await api.DELETE('/api/v1/decks/{id}', { params: { path: { id } } }))
     },
-    onSuccess: () => invalidateAll(client),
+    onSuccess: async (_, id) => {
+      // Bộ đã xóa: bỏ truy vấn của nó (không tải lại → tránh 404 + retry làm chậm chuyển trang).
+      const gone: { queryKey: readonly unknown[] }[] = [{ queryKey: deckKey(id) }, { queryKey: ['entries', id] }]
+      await Promise.all(gone.map((f) => client.cancelQueries(f)))
+      gone.forEach((f) => client.removeQueries(f))
+      await client.invalidateQueries({ queryKey: DECKS_KEY, exact: true })
+    },
   })
 }
 
 export function useEntries({ deckId, q = '', sort = 'newest' }: { deckId?: string; q?: string; sort?: EntrySort }) {
   return useInfiniteQuery({
     queryKey: entriesKey(deckId, q, sort),
+    retry: retryUnlessNotFound,
     initialPageParam: 0,
     queryFn: async ({ pageParam }) =>
       (await unwrap(
