@@ -35,9 +35,16 @@ import jakarta.validation.Valid;
 @RequestMapping("/api/v1/auth")
 class AuthController {
 
+	/** Theo IP + email. IP là của client thật (Tomcat RemoteIpValve chỉ tin proxy nội bộ). */
 	private static final Bandwidth LOGIN_LIMIT = Bandwidth.builder()
 		.capacity(10)
 		.refillIntervally(10, Duration.ofMinutes(15))
+		.build();
+
+	/** Lớp thứ hai chỉ theo email: chặn dò mật khẩu một tài khoản từ nhiều IP. */
+	private static final Bandwidth LOGIN_EMAIL_LIMIT = Bandwidth.builder()
+		.capacity(30)
+		.refillIntervally(30, Duration.ofMinutes(15))
 		.build();
 
 	private final LoginService loginService;
@@ -78,6 +85,7 @@ class AuthController {
 	@PostMapping("/login")
 	MeResponse login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response) {
 		rateLimiter.check("login:" + request.getRemoteAddr() + ":" + body.email(), LOGIN_LIMIT);
+		rateLimiter.check("login-email:" + body.email(), LOGIN_EMAIL_LIMIT);
 		AuthUser user = loginService.login(body.email(), body.password());
 		sessionLogin.establish(user, request, response);
 		return profiles.find(user.id())

@@ -18,7 +18,11 @@ spring:
     port: ${MAIL_PORT:1025}
 
 server:
-  forward-headers-strategy: framework
+  # native: Tomcat RemoteIpValve chỉ tin X-Forwarded-For từ proxy nội bộ (mặc định: dải IP riêng 10/8, 172.16/12,
+  # 192.168/16, 127/8, ::1 — gồm proxy Vite trong mạng docker khi dev) và đọc từ phải sang trái, nên client không
+  # giả IP được để lách giới hạn đăng nhập. Production: nếu proxy không nằm trong mạng riêng, đặt
+  # server.tomcat.remoteip.internal-proxies đúng IP của proxy thật.
+  forward-headers-strategy: native
   servlet:
     session:
       cookie:

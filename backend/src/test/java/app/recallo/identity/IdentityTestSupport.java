@@ -72,6 +72,8 @@ public final class IdentityTestSupport {
 
 		private final Map<String, String> cookies = new LinkedHashMap<>();
 
+		private final Map<String, String> headers = new LinkedHashMap<>();
+
 		public CookieClient(int port) {
 			this.rest = RestClient.builder()
 				.requestFactory(new JdkClientHttpRequestFactory())
@@ -95,6 +97,16 @@ public final class IdentityTestSupport {
 			return exchange(HttpMethod.POST, path, jsonBody, csrfHeader);
 		}
 
+		/** Header gửi kèm mọi request sau đó ({@code null} = bỏ), ví dụ {@code X-Forwarded-For}. */
+		public void header(String name, String value) {
+			if (value == null) {
+				headers.remove(name);
+			}
+			else {
+				headers.put(name, value);
+			}
+		}
+
 		public String sessionId() {
 			return cookies.get("SESSION");
 		}
@@ -114,6 +126,7 @@ public final class IdentityTestSupport {
 
 		private ResponseEntity<String> exchange(HttpMethod method, String path, String body, String csrfHeader) {
 			RestClient.RequestBodySpec spec = rest.method(method).uri(path).headers(h -> {
+				headers.forEach(h::set);
 				if (!cookies.isEmpty()) {
 					h.set(HttpHeaders.COOKIE, cookies.entrySet()
 						.stream()

@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -25,7 +27,10 @@ import app.recallo.identity.IdentityTestSupport.CookieClient;
 @Import(TestcontainersConfig.class)
 class CsrfTest {
 
-	private static final String LOGIN_BODY = "{\"email\":\"khongco@gmail.com\",\"password\":\"matkhau123\"}";
+	/** Email riêng mỗi lần: RateLimiter dùng chung với LoginFlowTest (cùng context). */
+	private static String loginBody() {
+		return "{\"email\":\"csrf-" + UUID.randomUUID() + "@gmail.com\",\"password\":\"matkhau123\"}";
+	}
 
 	@LocalServerPort
 	int port;
@@ -52,7 +57,7 @@ class CsrfTest {
 		assertThat(json(csrf)).containsEntry("headerName", "X-XSRF-TOKEN")
 			.containsEntry("token", client.cookie("XSRF-TOKEN"));
 
-		var login = client.post("/api/v1/auth/login", LOGIN_BODY);
+		var login = client.post("/api/v1/auth/login", loginBody());
 
 		assertThat(login.getStatusCode().value()).isNotEqualTo(403).isEqualTo(401);
 	}
@@ -62,7 +67,7 @@ class CsrfTest {
 		CookieClient client = new CookieClient(port);
 		client.get("/api/v1/auth/csrf");
 
-		var res = client.post("/api/v1/auth/login", LOGIN_BODY, null);
+		var res = client.post("/api/v1/auth/login", loginBody(), null);
 
 		assertThat(res.getStatusCode().value()).isEqualTo(403);
 		assertThat(json(res)).containsEntry("code", "CSRF_INVALID");
@@ -73,7 +78,7 @@ class CsrfTest {
 		CookieClient client = new CookieClient(port);
 		client.get("/api/v1/auth/csrf");
 
-		var invalid = client.post("/api/v1/auth/login", LOGIN_BODY, "token-gia-mao");
+		var invalid = client.post("/api/v1/auth/login", loginBody(), "token-gia-mao");
 
 		assertThat(invalid.getStatusCode().value()).isEqualTo(403);
 		assertThat(json(invalid)).containsEntry("code", "CSRF_INVALID");
@@ -86,13 +91,13 @@ class CsrfTest {
 		String oldToken = client.cookie("XSRF-TOKEN");
 		client.setCookie("XSRF-TOKEN", null);
 
-		var lost = client.post("/api/v1/auth/login", LOGIN_BODY, oldToken);
+		var lost = client.post("/api/v1/auth/login", loginBody(), oldToken);
 
 		assertThat(lost.getStatusCode().value()).isEqualTo(403);
 		assertThat(json(lost)).containsEntry("code", "CSRF_INVALID");
 		// Frontend lấy lại token rồi thử lại.
 		var csrf = client.get("/api/v1/auth/csrf");
-		var retry = client.post("/api/v1/auth/login", LOGIN_BODY, (String) json(csrf).get("token"));
+		var retry = client.post("/api/v1/auth/login", loginBody(), (String) json(csrf).get("token"));
 		assertThat(retry.getStatusCode().value()).isEqualTo(401);
 	}
 

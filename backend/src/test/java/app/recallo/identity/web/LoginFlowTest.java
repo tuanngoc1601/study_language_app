@@ -95,7 +95,7 @@ class LoginFlowTest {
 		verifiedUser("sai@gmail.com", "matkhau123");
 		assertProblem(client.post("/api/v1/auth/login", body("sai@gmail.com", "khongphai")), 401,
 				"INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng");
-		assertProblem(client.post("/api/v1/auth/login", body("khongco@gmail.com", "matkhau123")), 401,
+		assertProblem(client.post("/api/v1/auth/login", body("khongco-loginflow@gmail.com", "matkhau123")), 401,
 				"INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng");
 		assertThat(client.sessionId()).isNull();
 	}
@@ -155,6 +155,39 @@ class LoginFlowTest {
 		}
 
 		var blocked = client.post("/api/v1/auth/login", body("RateLimit@gmail.com", "matkhau123"));
+
+		assertProblem(blocked, 429, "RATE_LIMITED", "Bạn thao tác quá nhiều lần. Vui lòng thử lại sau.");
+		assertThat(Long.parseLong(blocked.getHeaders().getFirst(HttpHeaders.RETRY_AFTER))).isPositive();
+	}
+
+	@Test
+	void sau_proxy_tin_cay_dem_theo_ip_client_trong_x_forwarded_for() {
+		// Request đi từ 127.0.0.1 (proxy nội bộ, được tin) → Tomcat lấy IP client từ X-Forwarded-For.
+		verifiedUser("xff@gmail.com", "matkhau123");
+		client.header("X-Forwarded-For", "198.51.100.1");
+		for (int i = 0; i < 10; i++) {
+			assertThat(client.post("/api/v1/auth/login", body("xff@gmail.com", "sai" + i)).getStatusCode().value())
+				.isEqualTo(401);
+		}
+		assertThat(client.post("/api/v1/auth/login", body("xff@gmail.com", "sai")).getStatusCode().value())
+			.isEqualTo(429);
+
+		client.header("X-Forwarded-For", "198.51.100.2");
+		assertThat(client.post("/api/v1/auth/login", body("xff@gmail.com", "sai")).getStatusCode().value())
+			.isEqualTo(401);
+	}
+
+	@Test
+	void qua_30_lan_cung_email_tu_nhieu_ip_tra_429() {
+		verifiedUser("nhieuip@gmail.com", "matkhau123");
+		for (int i = 0; i < 30; i++) {
+			client.header("X-Forwarded-For", "198.51.100." + (10 + i));
+			assertThat(client.post("/api/v1/auth/login", body("nhieuip@gmail.com", "sai" + i)).getStatusCode().value())
+				.isEqualTo(401);
+		}
+
+		client.header("X-Forwarded-For", "198.51.100.200");
+		var blocked = client.post("/api/v1/auth/login", body("NhieuIP@gmail.com", "matkhau123"));
 
 		assertProblem(blocked, 429, "RATE_LIMITED", "Bạn thao tác quá nhiều lần. Vui lòng thử lại sau.");
 		assertThat(Long.parseLong(blocked.getHeaders().getFirst(HttpHeaders.RETRY_AFTER))).isPositive();
