@@ -90,6 +90,9 @@ Các tên dưới đây là cam kết: giai đoạn sau dùng đúng tên / ki�
 - Nguồn để chuyển: `git show 0a4798c:src/lib/grading.ts`, `...:src/lib/grading.test.ts`,
   `...:src/lib/session.ts`, `...:src/lib/session.test.ts`, `...:src/lib/entries.ts`, `...:src/lib/entries.test.ts`.
 - Kế hoạch 05 giới hạn `typed` **≤ 200 ký tự** (bằng giới hạn một đáp án, vì "Tính là đúng" thêm câu gõ vào đáp án).
+- "Tính là đúng" phải giữ cả giới hạn **≤ 20 đáp án** mỗi bên (từ chối hoặc không thêm khi đã đủ): chi phí chấm
+  tỉ lệ với độ dài câu gõ × số đáp án × số dạng viết tắt (đo trường hợp xấu nhất ~0,25 giây / lần chấm). Cân nhắc
+  giới hạn tần suất endpoint trả lời.
   Ba case `session.test.ts` (xáo trộn, giới hạn số câu, phạm vi) chuyển ở kế hoạch 05.
 
 ### 05 → 06
