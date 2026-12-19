@@ -43,3 +43,11 @@ management:
 springdoc:
   api-docs:
     path: /api/v1/openapi.json
+
+app:
+  base-url: ${APP_BASE_URL:http://localhost:5173}
+  google:
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+  mail:
+    from: ${MAIL_FROM:Recallo <no-reply@recallo.local>}

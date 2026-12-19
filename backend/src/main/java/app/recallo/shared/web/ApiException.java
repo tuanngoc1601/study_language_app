@@ -9,10 +9,18 @@ public class ApiException extends RuntimeException {
 
 	private final String code;
 
+	/** Số giây client nên chờ trước khi thử lại (header {@code Retry-After}); {@code null} nếu không có. */
+	private final Long retryAfterSeconds;
+
 	public ApiException(HttpStatus status, String code, String detail) {
+		this(status, code, detail, null);
+	}
+
+	public ApiException(HttpStatus status, String code, String detail, Long retryAfterSeconds) {
 		super(detail);
 		this.status = status;
 		this.code = code;
+		this.retryAfterSeconds = retryAfterSeconds;
 	}
 
 	public HttpStatus status() {
@@ -21,6 +29,10 @@ public class ApiException extends RuntimeException {
 
 	public String code() {
 		return code;
+	}
+
+	public Long retryAfterSeconds() {
+		return retryAfterSeconds;
 	}
 
 }
