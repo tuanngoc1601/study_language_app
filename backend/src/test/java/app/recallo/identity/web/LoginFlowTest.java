@@ -87,7 +87,7 @@ class LoginFlowTest {
 		assertThat(login.getHeaders().getOrEmpty(HttpHeaders.SET_COOKIE))
 			.filteredOn(c -> c.startsWith("SESSION="))
 			.singleElement()
-			.satisfies(c -> assertThat(c).contains("HttpOnly").contains("SameSite=Lax"));
+			.satisfies(c -> assertThat(c).contains("HttpOnly").contains("SameSite=Lax").contains("Max-Age=2592000"));
 	}
 
 	@Test
@@ -203,6 +203,16 @@ class LoginFlowTest {
 		var res = client.post("/api/v1/auth/login", "{\"email\":\"khong-phai-email\",\"password\":\"\"}");
 		assertThat(res.getStatusCode().value()).isEqualTo(400);
 		assertThat(json(res)).containsEntry("code", "VALIDATION_FAILED");
+	}
+
+	@Test
+	void mat_khau_toan_khoang_trang_khong_bi_coi_la_thieu() {
+		// 8 dấu cách là mật khẩu hợp lệ khi đăng ký nên phải đăng nhập được, không bị 400 "Vui lòng nhập mật khẩu".
+		verifiedUser("khoangtrang@gmail.com", "        ");
+		assertProblem(client.post("/api/v1/auth/login", body("khoangtrang@gmail.com", "         ")), 401,
+				"INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng");
+		var ok = client.post("/api/v1/auth/login", body("khoangtrang@gmail.com", "        "));
+		assertThat(ok.getStatusCode().value()).as(ok.getBody()).isEqualTo(200);
 	}
 
 	@Test

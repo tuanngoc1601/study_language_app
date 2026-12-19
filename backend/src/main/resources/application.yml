@@ -16,6 +16,16 @@ spring:
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
+    # Mặc định hợp với Mailpit khi dev; production đặt MAIL_USERNAME/MAIL_PASSWORD/MAIL_SMTP_AUTH/MAIL_SMTP_STARTTLS.
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_SMTP_STARTTLS:false}
+      # Máy chủ SMTP treo không được giữ mãi 2 luồng gửi mail của AuthMailer (ms).
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
 
 server:
   # native: Tomcat RemoteIpValve chỉ tin X-Forwarded-For từ proxy nội bộ (mặc định: dải IP riêng 10/8, 172.16/12,
@@ -27,6 +37,8 @@ server:
     session:
       cookie:
         http-only: true
+        # Giữ cookie qua khi đóng trình duyệt; hết hạn tuyệt đối 30 ngày sau đăng nhập (server vẫn trượt 30 ngày).
+        max-age: 30d
         same-site: lax
         secure: ${COOKIE_SECURE:false}
 

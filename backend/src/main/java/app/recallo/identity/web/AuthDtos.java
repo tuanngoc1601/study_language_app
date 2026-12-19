@@ -7,6 +7,7 @@ import app.recallo.identity.application.ProfileService.Profile;
 import app.recallo.identity.domain.Emails;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 
 /** DTO của API tài khoản. */
@@ -16,7 +17,7 @@ public final class AuthDtos {
 	}
 
 	public record LoginRequest(@Email(message = "Email không hợp lệ") @NotBlank(message = "Email không hợp lệ") String email,
-			@NotBlank(message = "Vui lòng nhập mật khẩu") String password) {
+			@NotEmpty(message = "Vui lòng nhập mật khẩu") String password) {
 
 		public LoginRequest {
 			// Chuẩn hóa trước khi validate: "  Ngoc@Gmail.com " là cùng tài khoản với "ngoc@gmail.com".

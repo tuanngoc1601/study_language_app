@@ -39,6 +39,18 @@ Lần đầu khởi động mất vài phút để tải thư viện. Cổng có
 
 Dừng: `docker compose down` (thêm `-v` để xóa cả dữ liệu).
 
+## Cấu hình khi deploy
+
+Backend đọc cấu hình từ biến môi trường (mặc định hợp với Mailpit khi dev):
+
+| Biến | Ý nghĩa |
+|---|---|
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_FROM` | Máy chủ SMTP và địa chỉ gửi |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | Tài khoản SMTP (để trống nếu không cần) |
+| `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | `true` khi SMTP yêu cầu đăng nhập / STARTTLS (mặc định `false`) |
+| `COOKIE_SECURE` | `true` khi chạy HTTPS |
+| `APP_BASE_URL` | Địa chỉ app, dùng trong liên kết email |
+
 ## Test
 
 ```bash
