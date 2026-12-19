@@ -26,7 +26,7 @@ public final class AuthDtos {
 	}
 
 	public record RegisterRequest(@Email(message = "Email không hợp lệ") @NotBlank(message = "Email không hợp lệ") String email,
-			@Size(min = 8, max = 128, message = "Mật khẩu cần 8–128 ký tự") String password,
+			@ValidPassword String password,
 			@Size(min = 1, max = 60, message = "Tên hiển thị cần 1–60 ký tự") String displayName) {
 
 		public RegisterRequest {
@@ -53,7 +53,7 @@ public final class AuthDtos {
 	}
 
 	public record ResetPasswordRequest(@NotBlank(message = "Thiếu mã xác minh") String token,
-			@Size(min = 8, max = 128, message = "Mật khẩu cần 8–128 ký tự") String password) {
+			@ValidPassword String password) {
 
 		public ResetPasswordRequest {
 			// Thiếu mật khẩu cũng là sai độ dài (@Size bỏ qua null).

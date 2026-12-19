@@ -205,4 +205,12 @@ class LoginFlowTest {
 		assertThat(json(res)).containsEntry("code", "VALIDATION_FAILED");
 	}
 
+	@Test
+	void dang_nhap_mat_khau_100_ky_tu_tra_401_khong_loi_500() {
+		verifiedUser("dai-login@gmail.com", "matkhau123");
+		assertProblem(client.post("/api/v1/auth/login", body("dai-login@gmail.com", "a".repeat(100))), 401,
+				"INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng");
+		assertProblem(client.post("/api/v1/auth/login", body("khongco-dai@gmail.com", "a".repeat(100))), 401,
+				"INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng");
+	}
 }

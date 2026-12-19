@@ -1,6 +1,7 @@
 package app.recallo.identity.application;
 
 import java.time.Clock;
+import java.util.Collection;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -70,8 +71,13 @@ public class PasswordResetService {
 
 	/** Xóa mọi phiên của người dùng trừ phiên {@code keepSessionId}. */
 	public void revokeOtherSessions(UUID userId, String keepSessionId) {
+		revokeOtherSessions(userId, java.util.List.of(keepSessionId));
+	}
+
+	/** Như trên, giữ nhiều id (ví dụ id cũ và mới của cùng phiên khi vừa đổi id lúc đăng nhập). */
+	public void revokeOtherSessions(UUID userId, Collection<String> keepSessionIds) {
 		for (String id : sessions.findByPrincipalName(userId.toString()).keySet()) {
-			if (!id.equals(keepSessionId)) {
+			if (!keepSessionIds.contains(id)) {
 				sessions.deleteById(id);
 			}
 		}

@@ -216,4 +216,32 @@ class PasswordResetFlowTest {
 		assertThat(second.getHeaders().getFirst("Retry-After")).isNotNull();
 	}
 
+	@Test
+	void dat_lai_tu_trinh_duyet_da_dang_nhap_cung_tai_khoan_van_giu_phien_hien_tai() throws Exception {
+		String email = verifiedAccount("cungtk-reset@gmail.com", "matkhaucu123");
+		var deviceA = device();
+		deviceA.post("/api/v1/auth/login", loginBody(email, "matkhaucu123"));
+		var deviceB = device();
+		deviceB.post("/api/v1/auth/login", loginBody(email, "matkhaucu123"));
+		String token = requestToken(deviceB, email);
+		assertThat(deviceB.post("/api/v1/auth/password/reset", resetBody(token, "matkhaumoi123")).getStatusCode()
+			.value()).isEqualTo(200);
+		assertThat(deviceB.get("/api/v1/me").getStatusCode().value()).isEqualTo(200);
+		assertThat(deviceA.get("/api/v1/me").getStatusCode().value()).isEqualTo(401);
+	}
+
+	@Test
+	void dat_lai_mat_khau_qua_72_byte_tra_400_va_token_van_dung_duoc() throws Exception {
+		String email = verifiedAccount("dai-reset@gmail.com", "matkhaucu123");
+		var client = device();
+		String token = requestToken(client, email);
+		var res = client.post("/api/v1/auth/password/reset", resetBody(token, "a".repeat(73)));
+		assertThat(res.getStatusCode().value()).as(res.getBody()).isEqualTo(400);
+		assertThat(json(res)).containsEntry("code", "VALIDATION_FAILED");
+		assertThat(res.getBody()).contains("Mật khẩu quá dài");
+		var vi = client.post("/api/v1/auth/password/reset", resetBody(token, "ệ".repeat(25)));
+		assertThat(vi.getStatusCode().value()).isEqualTo(400);
+		assertThat(client.post("/api/v1/auth/password/reset", resetBody(token, "a".repeat(72))).getStatusCode()
+			.value()).isEqualTo(200);
+	}
 }

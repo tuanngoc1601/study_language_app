@@ -65,9 +65,17 @@ class PasswordController {
 	MeResponse reset(@Valid @RequestBody ResetPasswordRequest body, HttpServletRequest request,
 			HttpServletResponse response) {
 		AuthUser user = passwords.reset(body.token(), body.password());
+		var before = request.getSession(false);
+		String oldId = before == null ? null : before.getId();
 		sessionLogin.establish(user, request, response);
-		// Lấy id sau khi establish: id có thể đã đổi (chống session fixation).
-		passwords.revokeOtherSessions(user.id(), request.getSession().getId());
+		// Giữ cả id cũ lẫn id mới: establish đổi id nhưng Spring Session JDBC chỉ ghi id mới cuối request,
+		// nên dòng trong DB của phiên hiện tại vẫn mang id cũ.
+		var keep = new java.util.HashSet<String>();
+		keep.add(request.getSession().getId());
+		if (oldId != null) {
+			keep.add(oldId);
+		}
+		passwords.revokeOtherSessions(user.id(), keep);
 		return profiles.find(user.id())
 			.map(MeResponse::of)
 			.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Bạn cần đăng nhập"));

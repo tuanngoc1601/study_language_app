@@ -247,4 +247,15 @@ class RegistrationFlowTest {
 			.isEqualTo(200);
 	}
 
+	@Test
+	void mat_khau_qua_72_byte_tra_400_con_dung_72_thi_chap_nhan() {
+		var res = client.post("/api/v1/auth/register", reg("dai1@gmail.com", "a".repeat(73), "A"));
+		assertThat(res.getStatusCode().value()).as(res.getBody()).isEqualTo(400);
+		assertThat(json(res)).containsEntry("code", "VALIDATION_FAILED");
+		assertThat(res.getBody()).contains("Mật khẩu quá dài");
+		assertThat(client.post("/api/v1/auth/register", reg("dai2@gmail.com", "ệ".repeat(37), "A")).getStatusCode()
+			.value()).isEqualTo(400);
+		assertThat(client.post("/api/v1/auth/register", reg("dai3@gmail.com", "a".repeat(72), "A")).getStatusCode()
+			.value()).isEqualTo(201);
+	}
 }
