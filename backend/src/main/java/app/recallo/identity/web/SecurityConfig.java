@@ -2,6 +2,7 @@ package app.recallo.identity.web;
 
 import java.io.IOException;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -10,6 +11,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
@@ -32,7 +34,19 @@ class SecurityConfig {
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, AuthenticationEntryPoint entryPoint,
-			AccessDeniedHandler accessDeniedHandler, SecurityContextRepository contextRepository) {
+			AccessDeniedHandler accessDeniedHandler, SecurityContextRepository contextRepository,
+			ObjectProvider<ClientRegistrationRepository> googleRegistrations, GoogleLoginSuccessHandler googleHandler,
+			IdentityProperties properties) {
+		// Chỉ bật đăng nhập Google khi đã cấu hình GOOGLE_CLIENT_ID (xem GoogleOAuthConfig); nếu không,
+		// /oauth2/authorization/google không có filter nào xử lý và trả 404 thay vì lỗi 500.
+		ClientRegistrationRepository registrations = googleRegistrations.getIfAvailable();
+		if (registrations != null) {
+			http.oauth2Login(oauth -> oauth.clientRegistrationRepository(registrations)
+				// Trang đăng nhập là của SPA — đồng thời tắt trang /login sinh tự động của Spring Security.
+				.loginPage(properties.baseUrl() + "/login")
+				.successHandler(googleHandler)
+				.failureHandler(googleHandler));
+		}
 		return http
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
