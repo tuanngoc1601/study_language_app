@@ -1,14 +1,14 @@
-# Từ Từ — Thiết kế hệ thống (bản làm lại)
+# Recallo — Thiết kế hệ thống
 
 - Ngày: 2026-12-19
-- Trạng thái: chờ duyệt
+- Trạng thái: **đã duyệt** (2026-12-19)
 - Thay thế: toàn bộ app PWA offline hiện tại (React + Dexie, dữ liệu trong trình duyệt)
 
 ---
 
 ## 1. Mục đích và lý do
 
-Từ Từ là webapp giúp người Việt tự học từ vựng / câu tiếng Anh: người dùng tự nhập từ kèm nghĩa,
+Recallo (khẩu hiệu: "Gõ để nhớ, nhớ để dùng") là webapp giúp người Việt tự học từ vựng / câu tiếng Anh: người dùng tự nhập từ kèm nghĩa,
 chia vào các bộ từ theo mục đích riêng, rồi luyện tập bằng cách **gõ đáp án**; app chấm điểm
 (đúng / gần đúng / sai), hỏi lại câu sai và lưu lịch sử.
 
@@ -131,7 +131,7 @@ luyện tập với chấm điểm như bản cũ, xem lịch sử — trên đi
   **springdoc-openapi** (sinh tài liệu OpenAPI), Spring Boot Actuator.
 - Test: JUnit 5, AssertJ, **Testcontainers** (Postgres thật), Spring Modulith test, MockMvc.
 
-### Module (package `app.tutu`)
+### Module (package `app.recallo`)
 
 | Module | Trách nhiệm |
 |---|---|
@@ -472,7 +472,7 @@ câu hỏi luyện tập 28–36px. Thang: 12 / 14 / 16 / 18 / 20 / 24 / 30 / 36
 **Đăng nhập / Đăng ký** (`/login`, `/register`)
 ```
 ┌──────────────────────────────┐
-│          Từ Từ               │
+│          Recallo             │
 │  Học từ vựng theo cách của   │
 │  bạn                         │
 │                              │
