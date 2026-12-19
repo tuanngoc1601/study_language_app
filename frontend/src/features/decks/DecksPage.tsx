@@ -1,10 +1,91 @@
+import { MoreHorizontal } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router'
 import { PageHeader } from '@/app/layout/PageHeader'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useDecks, type Deck } from './api'
+import { DeckFormDialog } from './DeckFormDialog'
+import { DeleteDeckDialog } from './DeleteDeckDialog'
 
 export function DecksPage() {
+  const { data: decks, isPending, isError, refetch } = useDecks()
+  const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<Deck | undefined>()
+  const [deleting, setDeleting] = useState<Deck | null>(null)
+
+  function openForm(deck?: Deck) {
+    setEditing(deck)
+    setFormOpen(true)
+  }
+
   return (
     <>
-      <PageHeader title="Bộ từ" />
-      <p className="text-muted-foreground">Đang xây dựng.</p>
+      <PageHeader title="Bộ từ">
+        <Button onClick={() => openForm()}>+ Bộ từ mới</Button>
+      </PageHeader>
+
+      {isPending ? (
+        <div className="space-y-3" aria-busy="true" aria-label="Đang tải bộ từ">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-16 w-full" />
+          ))}
+        </div>
+      ) : isError ? (
+        <Alert variant="destructive">
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            Không tải được danh sách bộ từ.
+            <Button variant="outline" size="sm" onClick={() => void refetch()}>
+              Thử lại
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ) : decks.length === 0 ? (
+        <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed py-16 text-center">
+          <p className="text-muted-foreground">Bạn chưa có bộ từ nào</p>
+          <Button onClick={() => openForm()}>Tạo bộ từ đầu tiên</Button>
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {decks.map((deck) => (
+            <li key={deck.id}>
+              <Card className="flex-row items-center gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <Link
+                    to={`/decks/${deck.id}`}
+                    className="block truncate font-medium hover:underline focus-visible:underline"
+                  >
+                    {deck.name}
+                  </Link>
+                  <p className="text-sm text-muted-foreground">{deck.entryCount} từ</p>
+                </div>
+                <Button variant="outline" asChild>
+                  <Link to={`/practice?deck=${deck.id}`}>Luyện</Link>
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" aria-label={`Tùy chọn bộ từ ${deck.name}`}>
+                      <MoreHorizontal aria-hidden="true" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => openForm(deck)}>Sửa</DropdownMenuItem>
+                    <DropdownMenuItem variant="destructive" onClick={() => setDeleting(deck)}>
+                      Xóa
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <DeckFormDialog open={formOpen} onOpenChange={setFormOpen} deck={editing} />
+      <DeleteDeckDialog deck={deleting} onClose={() => setDeleting(null)} />
     </>
   )
 }
