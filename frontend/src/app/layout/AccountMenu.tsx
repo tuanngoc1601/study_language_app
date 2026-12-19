@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { useMe } from '@/features/auth/use-me'
+import { ME_KEY, useMe } from '@/features/auth/use-me'
 import { api } from '@/lib/api/client'
 import { unwrap } from '@/lib/api/errors'
 
@@ -27,8 +27,10 @@ export function AccountMenu({ align = 'end' }: { align?: 'start' | 'end' }) {
       toast.error(error instanceof Error ? error.message : 'Không đăng xuất được')
       return
     }
-    // Chuyển trang trước khi xóa cache để RequireAuth không kịp tải lại /me.
-    await navigate('/login')
+    // Đánh dấu đã đăng xuất trước để trang /login không đẩy ngược về trang cũ, rồi mới chuyển trang và xóa cache
+    // (xóa trước khi chuyển thì RequireAuth tải lại /me của trang cũ).
+    queryClient.setQueryData(ME_KEY, null)
+    await navigate('/login', { replace: true })
     queryClient.clear()
   }
 

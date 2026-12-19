@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -86,15 +86,28 @@ it('đăng xuất → gọi API và về /login', async () => {
   const user = userEvent.setup()
   document.cookie = 'XSRF-TOKEN=abc'
   let called = false
+  let loggedOut = false
   server.use(
     http.post('*/api/v1/auth/logout', () => {
       called = true
+      loggedOut = true
       return new HttpResponse(null, { status: 204 })
     }),
+    http.get('*/api/v1/me', () =>
+      loggedOut
+        ? HttpResponse.json({ code: 'UNAUTHENTICATED', detail: 'Bạn cần đăng nhập' }, { status: 401 })
+        : HttpResponse.json(me),
+    ),
   )
   const router = await renderAt('/')
   await user.click(screen.getAllByRole('button', { name: 'Tài khoản' })[0])
+  const visited: string[] = []
+  router.subscribe((state) => visited.push(state.location.pathname + state.location.search))
   await user.click(await screen.findByRole('menuitem', { name: 'Đăng xuất' }))
-  await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+  expect(await screen.findByRole('button', { name: 'Đăng nhập' })).toBeInTheDocument()
   expect(called).toBe(true)
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  // Không bị trang đăng nhập đẩy ngược về Tổng quan vì /me cũ còn trong cache, và nút Back không quay lại trang cũ.
+  expect(new Set(visited)).toEqual(new Set(['/login']))
+  expect(router.state.historyAction).toBe('REPLACE')
 })
