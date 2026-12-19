@@ -1,5 +1,5 @@
 import { createBrowserRouter, type RouteObject } from 'react-router'
-import { LoginPage } from '@/features/auth/LoginPage'
+import { authRoutes } from '@/features/auth/auth-routes'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { DecksPage } from '@/features/decks/DecksPage'
 import { HistoryPage } from '@/features/history/HistoryPage'
@@ -20,7 +20,7 @@ export const appRoutes: RouteObject[] = [
 ]
 
 export const routes: RouteObject[] = [
-  { path: '/login', element: <LoginPage /> },
+  ...authRoutes,
   {
     path: '/',
     element: (
