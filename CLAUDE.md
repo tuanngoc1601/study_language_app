@@ -60,4 +60,6 @@ chỉnh style) không cần brainstorm / plan. UI dùng thêm skill `ui-ux-pro-m
 ## Git
 
 - Remote `git@github-personal:tuanngoc1601/study_language_app.git` (SSH alias tài khoản cá nhân).
-- Mỗi kế hoạch làm trên nhánh riêng; chỉ commit / push / merge khi được yêu cầu.
+- Tên nhánh **tiếng Anh**, dạng `<type>/<short-description>` (`feat`, `fix`, `refactor`, `chore`, `docs`,
+  `test`); nhánh kế hoạch: `feat/plan-<NN>-<topic>`. Chi tiết: `.claude/rules/git.md`.
+- Mỗi kế hoạch làm trên nhánh riêng, mở PR vào `main`; chỉ commit / push / merge khi được yêu cầu.
