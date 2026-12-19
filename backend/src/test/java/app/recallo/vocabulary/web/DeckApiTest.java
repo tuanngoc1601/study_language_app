@@ -101,6 +101,27 @@ class DeckApiTest {
 	}
 
 	@Test
+	void nfdNameIsTheSameAsNfcName() throws Exception {
+		AuthUser user = newUser();
+		String nfc = java.text.Normalizer.normalize("Tiếng Anh", java.text.Normalizer.Form.NFC);
+		String nfd = java.text.Normalizer.normalize("Tiếng Anh", java.text.Normalizer.Form.NFD);
+		String id = createDeck(user, nfc);
+		send(user, post("/api/v1/decks"), "{\"name\":\"" + nfd + "\"}").andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("DECK_NAME_TAKEN"));
+		String other = createDeck(user, "Khác");
+		send(user, patch("/api/v1/decks/" + other), "{\"name\":\"" + nfd + "\"}").andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("DECK_NAME_TAKEN"));
+		// 60 ký tự NFC (NFD dài hơn) vẫn hợp lệ, và được lưu dạng NFC.
+		String longName = "ệ".repeat(60);
+		send(user, patch("/api/v1/decks/" + id),
+				"{\"name\":\"" + java.text.Normalizer.normalize(longName, java.text.Normalizer.Form.NFD)
+						+ "\",\"description\":\"" + nfd + "\"}")
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.name").value(longName))
+			.andExpect(jsonPath("$.description").value(nfc));
+	}
+
+	@Test
 	void blankOrTooLongNameReturns400WithFieldError() throws Exception {
 		AuthUser user = newUser();
 		for (String name : new String[] { "   ", "x".repeat(61) }) {

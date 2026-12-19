@@ -129,7 +129,7 @@ public class EntryService {
 		if (deckId != null) {
 			decks.requireOwned(userId, deckId);
 		}
-		String folded = q == null ? "" : Text.fold(q.strip());
+		String folded = Text.searchKey(q);
 		long total = search.count(userId, deckId, folded);
 		long offset = (long) pageNumber * pageSize;
 		List<EntryResponse> items = offset >= total ? List.of()

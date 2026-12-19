@@ -1,5 +1,6 @@
 package app.recallo.vocabulary.web;
 
+import java.text.Normalizer;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -14,13 +15,18 @@ public final class VocabularyDtos {
 	private VocabularyDtos() {
 	}
 
+	/** NFC trước khi cắt khoảng trắng và đếm độ dài: tên NFD không lách được chỉ mục duy nhất. */
+	private static String clean(String text) {
+		return Normalizer.normalize(text, Normalizer.Form.NFC).strip();
+	}
+
 	public record DeckRequest(@Size(min = 1, max = 60, message = "Tên bộ từ cần 1–60 ký tự") String name,
 			@Size(max = 300, message = "Mô tả tối đa 300 ký tự") String description) {
 
 		public DeckRequest {
 			// Thiếu tên cũng là sai độ dài (@Size bỏ qua null).
-			name = name == null ? "" : name.strip();
-			description = description == null ? "" : description.strip();
+			name = name == null ? "" : clean(name);
+			description = description == null ? "" : clean(description);
 		}
 
 	}
@@ -30,8 +36,8 @@ public final class VocabularyDtos {
 			@Size(max = 300, message = "Mô tả tối đa 300 ký tự") String description) {
 
 		public DeckPatch {
-			name = name == null ? null : name.strip();
-			description = description == null ? null : description.strip();
+			name = name == null ? null : clean(name);
+			description = description == null ? null : clean(description);
 		}
 
 	}

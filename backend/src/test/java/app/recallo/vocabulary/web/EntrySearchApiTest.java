@@ -95,6 +95,19 @@ class EntrySearchApiTest {
 	}
 
 	@Test
+	void searchCollapsesWhitespaceAndStraightensApostrophes() throws Exception {
+		AuthUser user = newUser();
+		String deck = createDeck(user, "Một");
+		createEntry(user, deck, "[\"it's\"]", "[\"quả táo\"]", "");
+		createEntry(user, deck, "[\"don’t\"]", "[\"đừng\"]", "");
+		createEntry(user, deck, "[\"dog\"]", "[\"chó\"]", "");
+		// "quả  táo" (hai khoảng trắng), "it’s" (nháy cong), "don't" (nháy thẳng).
+		for (String q : List.of("qu%E1%BA%A3%20%20t%C3%A1o", "it%E2%80%99s", "don't")) {
+			list(user, "?q=" + q).andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(1));
+		}
+	}
+
+	@Test
 	void searchMatchesEnglishVietnameseAndNote() throws Exception {
 		AuthUser user = newUser();
 		String deck = createDeck(user, "Một");

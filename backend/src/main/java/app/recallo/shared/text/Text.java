@@ -49,6 +49,11 @@ public final class Text {
 		return stripDiacritics((text == null ? "" : text).toLowerCase(Locale.ROOT));
 	}
 
+	/** Khóa tìm kiếm: NFC, nháy thẳng, gộp khoảng trắng, rồi gập hoa/thường và dấu (dùng cho cả dữ liệu và truy vấn). */
+	public static String searchKey(String text) {
+		return fold(collapse(CURLY_APOSTROPHES.matcher(nfc(text)).replaceAll("'")));
+	}
+
 	/** Tách "big; large" thành danh sách đáp án. */
 	public static List<String> splitAnswers(String text) {
 		List<String> result = new ArrayList<>();

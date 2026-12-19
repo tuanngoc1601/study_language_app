@@ -99,7 +99,7 @@ public class Entry {
 		if (!note.isBlank()) {
 			parts.add(note);
 		}
-		this.searchText = Text.fold(String.join("\n", parts));
+		this.searchText = String.join("\n", parts.stream().map(Text::searchKey).toList());
 	}
 
 	public UUID getId() {
