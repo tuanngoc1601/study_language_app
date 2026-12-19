@@ -1,0 +1,73 @@
+# Môi trường dev của Recallo: docker compose up
+# Cổng trên máy có thể đổi trong .env (mặc định tránh 8080/1025/8025 hay bị dự án khác chiếm).
+name: recallo
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: recallo
+      POSTGRES_USER: ${DB_USER:-recallo}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-recallo}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d recallo"]
+      interval: 2s
+      retries: 30
+
+  mail:
+    image: axllent/mailpit
+    ports:
+      - "${MAILPIT_PORT:-8125}:8025"   # giao diện xem email
+
+  backend:
+    image: eclipse-temurin:25-jdk
+    working_dir: /workspace
+    command: ./gradlew bootRun --no-daemon
+    volumes:
+      - ./backend:/workspace
+      - gradle-cache:/root/.gradle
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/recallo
+      MAIL_HOST: mail
+      MAIL_PORT: "1025"
+      APP_BASE_URL: http://localhost:${FRONTEND_PORT:-5173}
+    ports:
+      - "${BACKEND_PORT:-8081}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      mail:
+        condition: service_started
+    healthcheck:
+      # Image không có curl/wget: gọi health bằng /dev/tcp của bash.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 5s
+      retries: 30
+      start_period: 180s
+
+  frontend:
+    image: node:24-alpine
+    working_dir: /app
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0 --port 5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      API_URL: http://backend:8080
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  gradle-cache:
+    name: recallo-gradle-cache   # dùng chung với backend/bin/gradle-docker.sh
