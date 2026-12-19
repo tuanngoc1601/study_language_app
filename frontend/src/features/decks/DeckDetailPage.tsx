@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { MoreHorizontal, Search } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { PageHeader } from '@/app/layout/PageHeader'
@@ -26,6 +26,7 @@ import { DeleteDeckDialog } from './DeleteDeckDialog'
 import { EntryFormDialog } from './EntryFormDialog'
 import { EntryList } from './EntryList'
 import { useDebouncedValue } from './use-debounced-value'
+import { entryMenuTrigger, useReturnFocus } from './use-return-focus'
 
 const SEARCH_DEBOUNCE_MS = 300
 const UNDO_MS = 5000
@@ -61,15 +62,23 @@ export function DeckDetailPage() {
   const [deckFormOpen, setDeckFormOpen] = useState(false)
   const [deletingDeck, setDeletingDeck] = useState(false)
 
-  // Bộ đã bị xóa (tab khác / bấm xóa hai lần): về danh sách, báo đúng một lần.
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const addMenuRef = useRef<HTMLButtonElement>(null)
+  const deckMenuRef = useRef<HTMLButtonElement>(null)
+  const { remember, onCloseAutoFocus } = useReturnFocus(headingRef)
+
+  // Bộ đã bị xóa (tab khác / bấm xóa hai lần / thêm hoặc hoàn tác bị 404): về danh sách, báo đúng một lần.
   const leaving = useRef(false)
-  const gone = isNotFound(deckQuery.error) || isNotFound(entriesQuery.error)
-  useEffect(() => {
-    if (!gone || leaving.current) return
+  const leaveGoneDeck = useCallback(() => {
+    if (leaving.current) return
     leaving.current = true
     toast.error(DECK_GONE_MESSAGE, { id: DECK_GONE_TOAST })
     navigate('/decks', { replace: true })
-  }, [gone, navigate])
+  }, [navigate])
+  const gone = isNotFound(deckQuery.error) || isNotFound(entriesQuery.error)
+  useEffect(() => {
+    if (gone) leaveGoneDeck()
+  }, [gone, leaveGoneDeck])
 
   const [search, setSearch] = useState(q)
   const debouncedSearch = useDebouncedValue(search.trim(), SEARCH_DEBOUNCE_MS)
@@ -98,14 +107,20 @@ export function DeckDetailPage() {
     )
   }
 
-  function openEntryForm(entry?: Entry) {
+  /** {@code opener}: nút cần nhận lại focus khi hộp thoại đóng. */
+  function openEntryForm(entry: Entry | undefined, opener: HTMLElement | null) {
+    remember(opener)
     setEditingEntry(entry)
     setEntryFormOpen(true)
   }
 
-  async function deleteEntry(entry: Entry) {
+  async function deleteEntry(entry: Entry, list: Entry[]) {
+    // Sau khi xóa: focus nút ⋯ của dòng kế tiếp (hết dòng thì dòng trước, không còn thì tiêu đề).
+    const index = list.findIndex((e) => e.id === entry.id)
+    const neighbour = list[index + 1] ?? list[index - 1]
     try {
       await remove.mutateAsync(entry.id)
+      setTimeout(() => (entryMenuTrigger(neighbour?.id ?? '') ?? headingRef.current)?.focus())
     } catch (err) {
       // 404: từ đã bị xóa ở nơi khác → chỉ cần làm mới danh sách.
       if (isNotFound(err)) await client.invalidateQueries({ queryKey: ENTRIES_KEY })
@@ -124,7 +139,7 @@ export function DeckDetailPage() {
       toast.success('Đã khôi phục từ')
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) toast.error('Từ này đã được khôi phục')
-      else if (isNotFound(err)) toast.error(DECK_GONE_MESSAGE, { id: DECK_GONE_TOAST })
+      else if (isNotFound(err)) leaveGoneDeck()
       else toast.error(err instanceof ApiError ? err.message : 'Không khôi phục được từ')
     }
   }
@@ -151,17 +166,19 @@ export function DeckDetailPage() {
 
   return (
     <>
-      <PageHeader title={`${deck.name} · ${deck.entryCount} từ`}>
+      <PageHeader title={`${deck.name} · ${deck.entryCount} từ`} headingRef={headingRef}>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" className="h-11" asChild>
             <Link to={`/practice?deck=${deck.id}`}>Luyện tập</Link>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button className="h-11">+ Thêm từ</Button>
+              <Button ref={addMenuRef} className="h-11">
+                + Thêm từ
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem className="min-h-11" onClick={() => openEntryForm()}>
+              <DropdownMenuItem className="min-h-11" onClick={() => openEntryForm(undefined, addMenuRef.current)}>
                 Thêm một từ
               </DropdownMenuItem>
               <DropdownMenuItem className="min-h-11" asChild>
@@ -171,15 +188,28 @@ export function DeckDetailPage() {
           </DropdownMenu>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-11" aria-label="Tùy chọn bộ từ">
+              <Button ref={deckMenuRef} variant="ghost" size="icon" className="size-11" aria-label="Tùy chọn bộ từ">
                 <MoreHorizontal aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem className="min-h-11" onClick={() => setDeckFormOpen(true)}>
+              <DropdownMenuItem
+                className="min-h-11"
+                onClick={() => {
+                  remember(deckMenuRef.current)
+                  setDeckFormOpen(true)
+                }}
+              >
                 Sửa
               </DropdownMenuItem>
-              <DropdownMenuItem className="min-h-11" variant="destructive" onClick={() => setDeletingDeck(true)}>
+              <DropdownMenuItem
+                className="min-h-11"
+                variant="destructive"
+                onClick={() => {
+                  remember(deckMenuRef.current)
+                  setDeletingDeck(true)
+                }}
+              >
                 Xóa
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -205,7 +235,7 @@ export function DeckDetailPage() {
         ) : (
           <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed py-16 text-center">
             <p className="text-muted-foreground">Bộ từ này chưa có từ nào</p>
-            <Button className="h-11" onClick={() => openEntryForm()}>
+            <Button className="h-11" onClick={(event) => openEntryForm(undefined, event.currentTarget)}>
               Thêm từ đầu tiên
             </Button>
           </div>
@@ -216,16 +246,29 @@ export function DeckDetailPage() {
           hasMore={entriesQuery.hasNextPage}
           loadingMore={entriesQuery.isFetchingNextPage}
           onLoadMore={() => void entriesQuery.fetchNextPage()}
-          onEdit={openEntryForm}
-          onDelete={(entry) => void deleteEntry(entry)}
+          onEdit={(entry) => openEntryForm(entry, entryMenuTrigger(entry.id))}
+          onDelete={(entry) => void deleteEntry(entry, entries)}
         />
       )}
 
-      <EntryFormDialog open={entryFormOpen} onOpenChange={setEntryFormOpen} deckId={deck.id} entry={editingEntry} />
-      <DeckFormDialog open={deckFormOpen} onOpenChange={setDeckFormOpen} deck={deck} />
+      <EntryFormDialog
+        open={entryFormOpen}
+        onOpenChange={setEntryFormOpen}
+        deckId={deck.id}
+        entry={editingEntry}
+        onDeckGone={leaveGoneDeck}
+        onCloseAutoFocus={onCloseAutoFocus}
+      />
+      <DeckFormDialog
+        open={deckFormOpen}
+        onOpenChange={setDeckFormOpen}
+        deck={deck}
+        onCloseAutoFocus={onCloseAutoFocus}
+      />
       <DeleteDeckDialog
         deck={deletingDeck ? deck : null}
         onClose={() => setDeletingDeck(false)}
+        onCloseAutoFocus={onCloseAutoFocus}
         onDeleted={() => {
           // Tự xóa: không báo "không còn tồn tại" khi truy vấn của bộ trả 404.
           leaving.current = true

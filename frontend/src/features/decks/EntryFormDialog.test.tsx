@@ -22,11 +22,11 @@ const existing: Entry = {
 let duplicateRequests: { en: string[]; excludeEntryId?: string }[]
 let duplicates: unknown[]
 
-function renderDialog(entry?: Entry) {
+function renderDialog(entry?: Entry, onDeckGone?: () => void) {
   const onOpenChange = vi.fn()
   render(
     <Providers>
-      <EntryFormDialog open onOpenChange={onOpenChange} deckId="d1" entry={entry} />
+      <EntryFormDialog open onOpenChange={onOpenChange} deckId="d1" entry={entry} onDeckGone={onDeckGone} />
     </Providers>,
   )
   return onOpenChange
@@ -124,6 +124,41 @@ it('giới hạn độ dài đáp án, số đáp án và ghi chú như backend'
   expect(await screen.findByText('Mỗi đáp án tối đa 200 ký tự')).toBeInTheDocument()
   expect(screen.getByText('Tối đa 20 đáp án mỗi bên')).toBeInTheDocument()
   expect(screen.getByLabelText('Ghi chú')).toHaveAccessibleDescription('Ghi chú tối đa 1000 ký tự')
+})
+
+it('đếm giới hạn 20 đáp án sau khi bỏ đáp án trùng (như máy chủ)', async () => {
+  const bodies: { en: string[] }[] = []
+  server.use(
+    http.post('*/api/v1/entries', async ({ request }) => {
+      bodies.push((await request.json()) as { en: string[] })
+      return HttpResponse.json({ ...existing, id: 'new' }, { status: 201 })
+    }),
+  )
+  const user = userEvent.setup()
+  renderDialog()
+  await user.click(screen.getByLabelText('Tiếng Anh'))
+  // 21 đáp án, "W0!" trùng "w0" sau chuẩn hóa.
+  await user.paste([...Array.from({ length: 20 }, (_, i) => `w${i}`), 'W0!'].join('; '))
+  await user.type(screen.getByLabelText('Tiếng Việt'), 'nghĩa')
+  await user.click(screen.getByRole('button', { name: 'Thêm từ' }))
+  await waitFor(() => expect(bodies).toHaveLength(1))
+  expect(screen.queryByText('Tối đa 20 đáp án mỗi bên')).not.toBeInTheDocument()
+})
+
+it('thêm vào bộ đã bị xóa (404) báo cho trang để rời bộ từ', async () => {
+  server.use(
+    http.post('*/api/v1/entries', () =>
+      HttpResponse.json({ status: 404, code: 'DECK_NOT_FOUND', detail: 'Không tìm thấy' }, { status: 404 }),
+    ),
+  )
+  const onDeckGone = vi.fn()
+  const user = userEvent.setup()
+  renderDialog(undefined, onDeckGone)
+  await user.type(screen.getByLabelText('Tiếng Anh'), 'cat')
+  await user.type(screen.getByLabelText('Tiếng Việt'), 'mèo')
+  await user.click(screen.getByRole('button', { name: 'Thêm từ' }))
+  await waitFor(() => expect(onDeckGone).toHaveBeenCalledTimes(1))
+  expect(screen.queryByText('Không tìm thấy')).not.toBeInTheDocument()
 })
 
 it('lỗi field từ server hiện dưới ô tương ứng', async () => {

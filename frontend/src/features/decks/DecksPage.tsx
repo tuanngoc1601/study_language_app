@@ -10,12 +10,15 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useDecks, type Deck } from './api'
 import { DeckFormDialog } from './DeckFormDialog'
 import { DeleteDeckDialog } from './DeleteDeckDialog'
+import { useReturnFocus } from './use-return-focus'
 
 export function DecksPage() {
   const { data: decks, isPending, isError, refetch } = useDecks()
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Deck | undefined>()
   const [deleting, setDeleting] = useState<Deck | null>(null)
+  const { remember, onCloseAutoFocus } = useReturnFocus()
+  const menuTrigger = (deck: Deck) => document.querySelector<HTMLElement>(`[data-deck-menu="${deck.id}"]`)
 
   function openForm(deck?: Deck) {
     setEditing(deck)
@@ -67,13 +70,34 @@ export function DecksPage() {
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" className="size-11" aria-label={`Tùy chọn bộ từ ${deck.name}`}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-11"
+                      aria-label={`Tùy chọn bộ từ ${deck.name}`}
+                      data-deck-menu={deck.id}
+                    >
                       <MoreHorizontal aria-hidden="true" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => openForm(deck)}>Sửa</DropdownMenuItem>
-                    <DropdownMenuItem variant="destructive" onClick={() => setDeleting(deck)}>
+                    <DropdownMenuItem
+                      className="min-h-11"
+                      onClick={() => {
+                        remember(menuTrigger(deck))
+                        openForm(deck)
+                      }}
+                    >
+                      Sửa
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="min-h-11"
+                      variant="destructive"
+                      onClick={() => {
+                        remember(menuTrigger(deck))
+                        setDeleting(deck)
+                      }}
+                    >
                       Xóa
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -84,8 +108,8 @@ export function DecksPage() {
         </ul>
       )}
 
-      <DeckFormDialog open={formOpen} onOpenChange={setFormOpen} deck={editing} />
-      <DeleteDeckDialog deck={deleting} onClose={() => setDeleting(null)} />
+      <DeckFormDialog open={formOpen} onOpenChange={setFormOpen} deck={editing} onCloseAutoFocus={onCloseAutoFocus} />
+      <DeleteDeckDialog deck={deleting} onClose={() => setDeleting(null)} onCloseAutoFocus={onCloseAutoFocus} />
     </>
   )
 }

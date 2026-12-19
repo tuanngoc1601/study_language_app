@@ -17,9 +17,11 @@ interface Props {
   onClose: () => void
   /** Gọi sau khi xóa xong (kể cả khi bộ đã bị xóa ở nơi khác). */
   onDeleted?: () => void
+  /** Khi đóng: tự đặt focus (vd. về nút ⋯ đã mở menu). */
+  onCloseAutoFocus?: (event: Event) => void
 }
 
-export function DeleteDeckDialog({ deck, onClose, onDeleted }: Props) {
+export function DeleteDeckDialog({ deck, onClose, onDeleted, onCloseAutoFocus }: Props) {
   const remove = useDeleteDeck()
   const client = useQueryClient()
 
@@ -42,7 +44,7 @@ export function DeleteDeckDialog({ deck, onClose, onDeleted }: Props) {
 
   return (
     <AlertDialog open={deck !== null} onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogContent>
+      <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>Xóa bộ từ “{deck?.name}”?</AlertDialogTitle>
           <AlertDialogDescription>

@@ -73,7 +73,13 @@ function EntryRow({ entry, onEdit, onDelete }: { entry: Entry } & Pick<Props, 'o
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label={`Tùy chọn từ ${entry.en[0]}`}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-11 shrink-0"
+            aria-label={`Tùy chọn từ ${entry.en[0]}`}
+            data-entry-menu={entry.id}
+          >
             <MoreHorizontal aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>

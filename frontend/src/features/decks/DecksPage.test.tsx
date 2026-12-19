@@ -172,3 +172,29 @@ it('mô tả quá 300 ký tự bị chặn ở client, 300 ký tự được nh�
   expect(await screen.findByText('Đã tạo bộ từ')).toBeInTheDocument()
   expect(calls).toBe(1)
 })
+
+it('mục Sửa / Xóa trong menu cao ít nhất 44px', async () => {
+  const user = userEvent.setup()
+  renderPage()
+  await user.click(await screen.findByRole('button', { name: 'Tùy chọn bộ từ Động vật' }))
+  for (const name of ['Sửa', 'Xóa']) {
+    expect(await screen.findByRole('menuitem', { name })).toHaveClass('min-h-11')
+  }
+})
+
+it('đóng hộp thoại sửa / xóa trả focus về nút ⋯ của bộ đó', async () => {
+  const user = userEvent.setup()
+  renderPage()
+  const trigger = await screen.findByRole('button', { name: 'Tùy chọn bộ từ Đồ ăn' })
+  await user.click(trigger)
+  await user.click(await screen.findByRole('menuitem', { name: 'Sửa' }))
+  await user.click(await screen.findByRole('button', { name: 'Hủy' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  await waitFor(() => expect(trigger).toHaveFocus())
+
+  await user.click(trigger)
+  await user.click(await screen.findByRole('menuitem', { name: 'Xóa' }))
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Hủy' }))
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+  await waitFor(() => expect(trigger).toHaveFocus())
+})

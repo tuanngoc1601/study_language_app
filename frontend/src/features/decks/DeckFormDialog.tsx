@@ -29,12 +29,14 @@ interface Props {
   onOpenChange: (open: boolean) => void
   /** Có giá trị: sửa bộ từ này; không: tạo mới. */
   deck?: Deck
+  /** Khi đóng: tự đặt focus (vd. về nút ⋯ đã mở menu). */
+  onCloseAutoFocus?: (event: Event) => void
 }
 
-export function DeckFormDialog({ open, onOpenChange, deck }: Props) {
+export function DeckFormDialog({ open, onOpenChange, deck, onCloseAutoFocus }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent onCloseAutoFocus={onCloseAutoFocus}>
         {/* Mount lại form mỗi lần mở để giá trị và lỗi luôn mới. */}
         {open && <DeckForm deck={deck} onDone={() => onOpenChange(false)} />}
       </DialogContent>

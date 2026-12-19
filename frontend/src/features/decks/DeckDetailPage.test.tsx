@@ -288,3 +288,108 @@ it('menu bộ từ: Sửa mở form bộ từ, Xóa xong về /decks', async () 
   expect(await screen.findByText('Đã xóa bộ từ')).toBeInTheDocument()
   expect(screen.queryByText('Bộ từ không còn tồn tại')).not.toBeInTheDocument()
 })
+
+it('thêm từ vào bộ đã bị xóa (404) → về /decks kèm thông báo một lần', async () => {
+  server.use(
+    http.post('*/api/v1/entries', () =>
+      HttpResponse.json({ status: 404, code: 'DECK_NOT_FOUND', detail: 'Không tìm thấy' }, { status: 404 }),
+    ),
+  )
+  const user = userEvent.setup()
+  const router = renderPage()
+  await screen.findByText('apple')
+  await user.click(screen.getByRole('button', { name: '+ Thêm từ' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Thêm một từ' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Thêm từ' })
+  await user.type(within(dialog).getByLabelText('Tiếng Anh'), 'dog')
+  await user.type(within(dialog).getByLabelText('Tiếng Việt'), 'chó')
+  // Bộ bị xóa ở tab khác: lần tải lại sau đó cũng 404.
+  server.use(
+    http.get('*/api/v1/decks/d1', () =>
+      HttpResponse.json({ status: 404, code: 'DECK_NOT_FOUND', detail: 'Không tìm thấy' }, { status: 404 }),
+    ),
+  )
+  await user.click(within(dialog).getByRole('button', { name: 'Thêm từ' }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/decks'))
+  expect(await screen.findByText('Bộ từ không còn tồn tại')).toBeInTheDocument()
+  await new Promise((r) => setTimeout(r, 50))
+  expect(screen.getAllByText('Bộ từ không còn tồn tại')).toHaveLength(1)
+  expect(screen.queryByText('Không tìm thấy')).not.toBeInTheDocument()
+})
+
+it('hoàn tác bị 404 (bộ đã bị xóa) → về /decks', async () => {
+  server.use(
+    http.delete('*/api/v1/entries/:id', () => new HttpResponse(null, { status: 204 })),
+    http.post('*/api/v1/entries/restore', () =>
+      HttpResponse.json({ status: 404, code: 'DECK_NOT_FOUND', detail: 'x' }, { status: 404 }),
+    ),
+  )
+  const user = userEvent.setup()
+  const router = renderPage()
+  await user.click(await screen.findByRole('button', { name: 'Tùy chọn từ cat' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Xóa' }))
+  await user.click(await screen.findByRole('button', { name: 'Hoàn tác' }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/decks'))
+  expect(await screen.findByText('Bộ từ không còn tồn tại')).toBeInTheDocument()
+})
+
+it('xóa từ chuyển focus sang nút ⋯ của dòng kế tiếp', async () => {
+  server.use(
+    http.delete('*/api/v1/entries/:id', ({ params }) => {
+      entries = entries.filter((e) => e.id !== params.id)
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  const user = userEvent.setup()
+  renderPage()
+  await user.click(await screen.findByRole('button', { name: 'Tùy chọn từ apple' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Xóa' }))
+  await waitFor(() => expect(screen.queryByText('apple')).not.toBeInTheDocument())
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Tùy chọn từ big' })).toHaveFocus())
+})
+
+it('xóa từ cuối cùng chuyển focus về tiêu đề trang', async () => {
+  entries = [entry(1, { en: ['apple'] })]
+  currentDeck = deck({ entryCount: 1 })
+  server.use(
+    http.delete('*/api/v1/entries/:id', ({ params }) => {
+      entries = entries.filter((e) => e.id !== params.id)
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  const user = userEvent.setup()
+  renderPage()
+  await user.click(await screen.findByRole('button', { name: 'Tùy chọn từ apple' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Xóa' }))
+  expect(await screen.findByText('Bộ từ này chưa có từ nào')).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveFocus())
+})
+
+it('đóng hộp thoại mở từ menu trả focus về nút ⋯ đã mở menu', async () => {
+  const user = userEvent.setup()
+  renderPage()
+  await user.click(await screen.findByRole('button', { name: 'Tùy chọn từ big' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Sửa' }))
+  await screen.findByRole('dialog', { name: 'Sửa từ' })
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Tùy chọn từ big' })).toHaveFocus())
+
+  await user.click(screen.getByRole('button', { name: 'Tùy chọn bộ từ' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Sửa' }))
+  await user.click(await screen.findByRole('button', { name: 'Hủy' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Tùy chọn bộ từ' })).toHaveFocus())
+
+  await user.click(screen.getByRole('button', { name: 'Tùy chọn bộ từ' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Xóa' }))
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Hủy' }))
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Tùy chọn bộ từ' })).toHaveFocus())
+
+  await user.click(screen.getByRole('button', { name: '+ Thêm từ' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Thêm một từ' }))
+  await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Đóng' }))
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  await waitFor(() => expect(screen.getByRole('button', { name: '+ Thêm từ' })).toHaveFocus())
+})
