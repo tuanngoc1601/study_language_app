@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -51,6 +52,30 @@ class RateLimiterTest {
 		limiter.check("m", onePerMinute, fivePerHour);
 
 		assertThatThrownBy(() -> limiter.check("m", onePerMinute, fivePerHour)).isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void khoa_khong_dung_qua_2_gio_bi_xoa_khoi_bo_nho() {
+		AtomicLong nanos = new AtomicLong();
+		var limiter = new RateLimiter(nanos::get, 100);
+		Bandwidth onePerDay = Bandwidth.builder().capacity(1).refillIntervally(1, Duration.ofDays(1)).build();
+		limiter.check("idle", onePerDay);
+		assertThat(limiter.size()).isEqualTo(1);
+
+		nanos.addAndGet(Duration.ofHours(2).plusSeconds(1).toNanos());
+
+		assertThat(limiter.size()).isZero();
+		// Bucket cũ đã bị bỏ nên khóa được tính lại từ đầu.
+		limiter.check("idle", onePerDay);
+	}
+
+	@Test
+	void so_khoa_bi_gioi_han_boi_kich_thuoc_toi_da() {
+		var limiter = new RateLimiter(System::nanoTime, 5);
+		for (int i = 0; i < 50; i++) {
+			limiter.check("key-" + i, threePerMinute());
+		}
+		assertThat(limiter.size()).isLessThanOrEqualTo(5);
 	}
 
 }

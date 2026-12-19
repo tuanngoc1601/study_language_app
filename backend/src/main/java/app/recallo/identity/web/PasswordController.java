@@ -37,6 +37,12 @@ class PasswordController {
 		.refillIntervally(5, Duration.ofHours(1))
 		.build();
 
+	/** Theo IP, để script gửi email ngẫu nhiên không lấp đầy hàng đợi mail. */
+	private static final Bandwidth FORGOT_PER_IP = Bandwidth.builder()
+		.capacity(20)
+		.refillIntervally(20, Duration.ofHours(1))
+		.build();
+
 	private final PasswordResetService passwords;
 
 	private final SessionLogin sessionLogin;
@@ -55,8 +61,9 @@ class PasswordController {
 
 	@PostMapping("/forgot")
 	@ResponseStatus(HttpStatus.ACCEPTED)
-	void forgot(@Valid @RequestBody EmailRequest body) {
+	void forgot(@Valid @RequestBody EmailRequest body, HttpServletRequest request) {
 		// Giới hạn trước khi tra email: phản hồi không phụ thuộc email có tồn tại hay không.
+		rateLimiter.check("forgot-ip:" + request.getRemoteAddr(), FORGOT_PER_IP);
 		rateLimiter.check("forgot:" + body.email(), FORGOT_PER_MINUTE, FORGOT_PER_HOUR);
 		passwords.forgot(body.email());
 	}

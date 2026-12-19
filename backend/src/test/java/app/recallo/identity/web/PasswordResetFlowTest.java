@@ -217,6 +217,24 @@ class PasswordResetFlowTest {
 	}
 
 	@Test
+	void quen_mat_khau_qua_20_lan_mot_ip_voi_email_khac_nhau_tra_429() {
+		var client = new CookieClient(port);
+		client.header("X-Forwarded-For", "192.0.2.77");
+		for (int i = 0; i < 20; i++) {
+			assertThat(client.post("/api/v1/auth/password/forgot", emailBody("ipforgot" + i + "@gmail.com"))
+				.getStatusCode().value()).isEqualTo(202);
+		}
+		var blocked = client.post("/api/v1/auth/password/forgot", emailBody("ipforgot-moi@gmail.com"));
+		assertThat(blocked.getStatusCode().value()).isEqualTo(429);
+		assertThat(json(blocked)).containsEntry("code", "RATE_LIMITED");
+		assertThat(Long.parseLong(blocked.getHeaders().getFirst("Retry-After"))).isPositive();
+		// IP khác vẫn dùng được.
+		client.header("X-Forwarded-For", "192.0.2.78");
+		assertThat(client.post("/api/v1/auth/password/forgot", emailBody("ipforgot-moi@gmail.com"))
+			.getStatusCode().value()).isEqualTo(202);
+	}
+
+	@Test
 	void dat_lai_tu_trinh_duyet_da_dang_nhap_cung_tai_khoan_van_giu_phien_hien_tai() throws Exception {
 		String email = verifiedAccount("cungtk-reset@gmail.com", "matkhaucu123");
 		var deviceA = device();

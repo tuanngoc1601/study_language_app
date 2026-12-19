@@ -235,6 +235,19 @@ class RegistrationFlowTest {
 	}
 
 	@Test
+	void gui_lai_qua_20_lan_mot_ip_voi_email_khac_nhau_tra_429() {
+		client.header("X-Forwarded-For", "192.0.2.87");
+		for (int i = 0; i < 20; i++) {
+			assertThat(client.post("/api/v1/auth/verify-email/resend", "{\"email\":\"ipresend" + i + "@gmail.com\"}")
+				.getStatusCode().value()).isEqualTo(202);
+		}
+		var blocked = client.post("/api/v1/auth/verify-email/resend", "{\"email\":\"ipresend-moi@gmail.com\"}");
+		assertThat(blocked.getStatusCode().value()).isEqualTo(429);
+		assertThat(json(blocked)).containsEntry("code", "RATE_LIMITED");
+		assertThat(Long.parseLong(blocked.getHeaders().getFirst("Retry-After"))).isPositive();
+	}
+
+	@Test
 	void gui_lai_lam_token_cu_het_hieu_luc() throws Exception {
 		String oldToken = registerAndGetToken("resend3@gmail.com");
 		client.post("/api/v1/auth/verify-email/resend", "{\"email\":\"resend3@gmail.com\"}");

@@ -44,6 +44,12 @@ class RegistrationController {
 		.refillIntervally(5, Duration.ofHours(1))
 		.build();
 
+	/** Theo IP, để script gửi email ngẫu nhiên không lấp đầy hàng đợi mail. */
+	private static final Bandwidth RESEND_PER_IP = Bandwidth.builder()
+		.capacity(20)
+		.refillIntervally(20, Duration.ofHours(1))
+		.build();
+
 	private final RegistrationService registration;
 
 	private final SessionLogin sessionLogin;
@@ -79,8 +85,9 @@ class RegistrationController {
 
 	@PostMapping("/verify-email/resend")
 	@ResponseStatus(HttpStatus.ACCEPTED)
-	void resend(@Valid @RequestBody EmailRequest body) {
+	void resend(@Valid @RequestBody EmailRequest body, HttpServletRequest request) {
 		// Giới hạn trước khi tra email: phản hồi không phụ thuộc email có tồn tại hay không.
+		rateLimiter.check("resend-ip:" + request.getRemoteAddr(), RESEND_PER_IP);
 		rateLimiter.check("resend:" + body.email(), RESEND_PER_MINUTE, RESEND_PER_HOUR);
 		registration.resend(body.email());
 	}
