@@ -67,7 +67,10 @@ Các tên dưới đây là cam kết: giai đoạn sau dùng đúng tên / ki�
 - `app.recallo.shared.text.Text` — hàm thuần dùng chung:
   `String normalize(String)`, `String stripDiacritics(String)`, `List<String> splitAnswers(String)`,
   `boolean hasAnswer(List<String>)`.
-- `app.recallo.vocabulary.VocabularyApi` (bean công khai cho module `practice`):
+  Đã tạo ở kế hoạch 03 (`app.recallo.shared.text`); bản TypeScript tương ứng: `frontend/src/lib/text.ts` (phải giống hệt).
+- Kế hoạch 03 **không** tạo `VocabularyApi`: nó chuyển sang kế hoạch 05 (cùng `Lang`, `Scope`, `Grade` — `Lang`/`Grade`
+  tạo ở 04, `Scope` ở 05, đều trong `app.recallo.shared`). Bảng `entries` đã có sẵn cột `correct_count` / `wrong_count`.
+- `app.recallo.vocabulary.VocabularyApi` (bean công khai cho module `practice`, tạo ở kế hoạch 05):
   - `List<PracticeEntry> findForPractice(UUID userId, Set<UUID> deckIds, Scope scope, ZoneId zone, Instant now)`
   - `Optional<PracticeEntry> findEntry(UUID userId, UUID entryId)`
   - `void recordFirstGrade(UUID userId, UUID entryId, Grade grade)` — đúng: correct+1, sai: wrong+1, gần đúng: không đổi

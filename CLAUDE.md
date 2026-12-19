@@ -59,6 +59,22 @@ Trước khi báo xong: test backend + test, typecheck, lint, build frontend đ�
 - Cập nhật hợp đồng OpenAPI: `UPDATE_OPENAPI=1 backend/scripts/gradle-docker.sh test --tests '*OpenApiContractTest'`
   rồi `cd frontend && npm run api:gen` (commit cả `schema.d.ts`).
 
+## Module vocabulary (bộ từ và từ)
+
+- `app.recallo.vocabulary`: `decks` (bộ từ, tối đa 200 / người, tên duy nhất theo người) và `entries` (từ: `en[]`, `vi[]`,
+  `note`); phần còn lại nằm trong `application`, `domain`, `persistence`, `web`. Bộ mặc định "Từ của tôi" được tạo
+  bất đồng bộ sau khi đăng ký (listener Modulith nghe `UserRegistered`).
+- Bộ / từ không thuộc người dùng hoặc không tồn tại đều trả 404 (`DECK_NOT_FOUND`, `ENTRY_NOT_FOUND`), không lộ tồn tại.
+- Mã lỗi: `DECK_NOT_FOUND` 404, `ENTRY_NOT_FOUND` 404, `DECK_NAME_TAKEN` 409, `DECK_LIMIT_REACHED` 409,
+  `ENTRY_EXISTS` 409 (khôi phục từ đã có lại).
+- `entries.en_keys` (đáp án tiếng Anh đã chuẩn hóa, GIN) dùng phát hiện trùng; `entries.search_text` (chữ đã gập dấu,
+  GIN `gin_trgm_ops` nhờ extension `pg_trgm`) dùng tìm kiếm không dấu ("qua tao" thấy "quả táo").
+- **`app.recallo.shared.text.Text` (backend) và `frontend/src/lib/text.ts` phải giữ giống hệt nhau** (normalize,
+  stripDiacritics, splitAnswers, hasAnswer); đổi một bên phải đổi bên kia cùng test.
+- Giới hạn: bulk tối đa 500 từ, phân trang `size` tối đa 100, `duplicates` tối đa 10 kết quả.
+- Thêm endpoint thì cập nhật OpenAPI: `UPDATE_OPENAPI=1 backend/scripts/gradle-docker.sh test --tests '*OpenApiContractTest'`
+  rồi `cd frontend && npm run api:gen` (commit cả `schema.d.ts`).
+
 ## Quy trình
 
 Dùng plugin **Superpowers**: brainstorming → writing-plans → TDD → verification-before-completion →
