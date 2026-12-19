@@ -38,7 +38,7 @@ export function DecksPage() {
         <Alert variant="destructive">
           <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
             Không tải được danh sách bộ từ.
-            <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            <Button variant="outline" className="h-11" onClick={() => void refetch()}>
               Thử lại
             </Button>
           </AlertDescription>

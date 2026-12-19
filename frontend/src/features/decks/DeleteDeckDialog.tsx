@@ -15,9 +15,11 @@ import { DECKS_KEY, useDeleteDeck, type Deck } from './api'
 interface Props {
   deck: Deck | null
   onClose: () => void
+  /** Gọi sau khi xóa xong (kể cả khi bộ đã bị xóa ở nơi khác). */
+  onDeleted?: () => void
 }
 
-export function DeleteDeckDialog({ deck, onClose }: Props) {
+export function DeleteDeckDialog({ deck, onClose, onDeleted }: Props) {
   const remove = useDeleteDeck()
   const client = useQueryClient()
 
@@ -35,6 +37,7 @@ export function DeleteDeckDialog({ deck, onClose }: Props) {
     }
     toast.success('Đã xóa bộ từ')
     onClose()
+    onDeleted?.()
   }
 
   return (
@@ -47,10 +50,10 @@ export function DeleteDeckDialog({ deck, onClose }: Props) {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" className="h-11" onClick={onClose}>
             Hủy
           </Button>
-          <Button variant="destructive" disabled={remove.isPending} onClick={() => void confirm()}>
+          <Button variant="destructive" className="h-11" disabled={remove.isPending} onClick={() => void confirm()}>
             Xóa bộ từ
           </Button>
         </AlertDialogFooter>
