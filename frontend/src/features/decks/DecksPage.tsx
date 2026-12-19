@@ -25,7 +25,7 @@ export function DecksPage() {
   return (
     <>
       <PageHeader title="Bộ từ">
-        <Button onClick={() => openForm()}>+ Bộ từ mới</Button>
+        <Button className="h-11" onClick={() => openForm()}>+ Bộ từ mới</Button>
       </PageHeader>
 
       {isPending ? (
@@ -46,7 +46,7 @@ export function DecksPage() {
       ) : decks.length === 0 ? (
         <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed py-16 text-center">
           <p className="text-muted-foreground">Bạn chưa có bộ từ nào</p>
-          <Button onClick={() => openForm()}>Tạo bộ từ đầu tiên</Button>
+          <Button className="h-11" onClick={() => openForm()}>Tạo bộ từ đầu tiên</Button>
         </div>
       ) : (
         <ul className="space-y-3">
@@ -62,12 +62,12 @@ export function DecksPage() {
                   </Link>
                   <p className="text-sm text-muted-foreground">{deck.entryCount} từ</p>
                 </div>
-                <Button variant="outline" asChild>
+                <Button variant="outline" className="h-11" asChild>
                   <Link to={`/practice?deck=${deck.id}`}>Luyện</Link>
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="icon" aria-label={`Tùy chọn bộ từ ${deck.name}`}>
+                    <Button variant="ghost" size="icon" className="size-11" aria-label={`Tùy chọn bộ từ ${deck.name}`}>
                       <MoreHorizontal aria-hidden="true" />
                     </Button>
                   </DropdownMenuTrigger>

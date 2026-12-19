@@ -20,7 +20,7 @@ import { useCreateDeck, useUpdateDeck, type Deck } from './api'
 
 const deckSchema = z.object({
   name: z.string().trim().min(1, 'Tên bộ từ cần 1–60 ký tự').max(60, 'Tên bộ từ cần 1–60 ký tự'),
-  description: z.string().trim().max(500, 'Mô tả tối đa 500 ký tự'),
+  description: z.string().trim().max(300, 'Mô tả tối đa 300 ký tự'),
 })
 type DeckValues = z.infer<typeof deckSchema>
 
@@ -59,7 +59,10 @@ function DeckForm({ deck, onDone }: { deck?: Deck; onDone: () => void }) {
       toast.success(deck ? 'Đã lưu thay đổi' : 'Đã tạo bộ từ')
       onDone()
     } catch (err) {
-      if (!(err instanceof ApiError)) throw err
+      if (!(err instanceof ApiError)) {
+        toast.error('Không lưu được. Vui lòng thử lại.')
+        return
+      }
       if (err.code === 'DECK_NAME_TAKEN') {
         form.setError('name', { message: err.message })
         return
@@ -85,19 +88,20 @@ function DeckForm({ deck, onDone }: { deck?: Deck; onDone: () => void }) {
           id={descId}
           rows={3}
           aria-invalid={errors.description ? true : undefined}
+          aria-describedby={errors.description ? `${descId}-error` : undefined}
           {...form.register('description')}
         />
         {errors.description && (
-          <p role="alert" className="text-sm text-destructive">
+          <p id={`${descId}-error`} role="alert" className="text-sm text-destructive">
             {errors.description.message}
           </p>
         )}
       </div>
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
+        <Button type="button" variant="outline" className="h-11" onClick={onDone}>
           Hủy
         </Button>
-        <Button type="submit" disabled={isSubmitting}>
+        <Button type="submit" className="h-11" disabled={isSubmitting}>
           {deck ? 'Lưu thay đổi' : 'Tạo bộ từ'}
         </Button>
       </DialogFooter>

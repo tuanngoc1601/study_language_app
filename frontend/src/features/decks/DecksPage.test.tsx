@@ -145,3 +145,30 @@ it('xóa bị 404 vẫn coi là thành công', async () => {
   await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   await waitFor(() => expect(screen.queryByRole('link', { name: 'Động vật' })).not.toBeInTheDocument())
 })
+
+it('mô tả quá 300 ký tự bị chặn ở client, 300 ký tự được nhận', async () => {
+  let calls = 0
+  server.use(
+    http.post('*/api/v1/decks', () => {
+      calls++
+      return HttpResponse.json({ ...base, id: 'd3', name: 'X', entryCount: 0 }, { status: 201 })
+    }),
+  )
+  const user = userEvent.setup()
+  renderPage()
+  await user.click(await screen.findByRole('button', { name: '+ Bộ từ mới' }))
+  await user.type(screen.getByLabelText('Tên bộ từ'), 'X')
+  const desc = screen.getByLabelText('Mô tả (không bắt buộc)')
+  await user.click(desc)
+  await user.paste('a'.repeat(301))
+  await user.click(screen.getByRole('button', { name: 'Tạo bộ từ' }))
+  expect(await screen.findByText('Mô tả tối đa 300 ký tự')).toBeInTheDocument()
+  expect(desc).toHaveAccessibleDescription('Mô tả tối đa 300 ký tự')
+  expect(calls).toBe(0)
+  await user.clear(desc)
+  await user.click(desc)
+  await user.paste('a'.repeat(300))
+  await user.click(screen.getByRole('button', { name: 'Tạo bộ từ' }))
+  expect(await screen.findByText('Đã tạo bộ từ')).toBeInTheDocument()
+  expect(calls).toBe(1)
+})
