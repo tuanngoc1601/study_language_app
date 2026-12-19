@@ -18,7 +18,7 @@ class MailSettingsTest {
 	JavaMailSender mailSender;
 
 	@Test
-	void smtp_co_timeout_de_luong_gui_mail_khong_treo_mai() {
+	void smtpHasTimeoutsSoMailSendingNeverHangs() {
 		assertThat(mailSender).isInstanceOf(JavaMailSenderImpl.class);
 		var props = ((JavaMailSenderImpl) mailSender).getJavaMailProperties();
 		assertThat(props).containsEntry("mail.smtp.connectiontimeout", "10000")
@@ -27,7 +27,7 @@ class MailSettingsTest {
 	}
 
 	@Test
-	void smtp_mac_dinh_khong_auth_khong_starttls_cho_mailpit() {
+	void smtpDefaultsToNoAuthAndNoStarttlsForMailpit() {
 		var impl = (JavaMailSenderImpl) mailSender;
 		assertThat(impl.getJavaMailProperties()).containsEntry("mail.smtp.auth", "false")
 			.containsEntry("mail.smtp.starttls.enable", "false");

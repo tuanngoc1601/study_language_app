@@ -36,7 +36,7 @@ class OpenApiContractTest {
 	MockMvc mvc;
 
 	@Test
-	void openapi_trung_voi_file_frontend() throws Exception {
+	void openApiMatchesFrontendFile() throws Exception {
 		// /api/v1/openapi.json không công khai trên production: test gọi với người dùng đã đăng nhập.
 		String actual = mvc.perform(get("/api/v1/openapi.json").with(user("contract")))
 			.andExpect(status().isOk())

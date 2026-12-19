@@ -70,7 +70,7 @@ class LoginFlowTest {
 	}
 
 	@Test
-	void dang_nhap_dung_tra_me_va_cookie_session() {
+	void loginWithCorrectPasswordReturnsMeAndSessionCookie() {
 		verifiedUser("ngoc@gmail.com", "matkhau123");
 		var login = client.post("/api/v1/auth/login", "{\"email\":\" Ngoc@Gmail.com \",\"password\":\"matkhau123\"}");
 		assertThat(login.getStatusCode().value()).as(login.getBody()).isEqualTo(200);
@@ -81,7 +81,7 @@ class LoginFlowTest {
 	}
 
 	@Test
-	void cookie_session_httponly_samesite_lax() {
+	void sessionCookieIsHttpOnlyWithSameSiteLax() {
 		verifiedUser("cookie@gmail.com", "matkhau123");
 		var login = client.post("/api/v1/auth/login", body("cookie@gmail.com", "matkhau123"));
 		assertThat(login.getHeaders().getOrEmpty(HttpHeaders.SET_COOKIE))
@@ -91,7 +91,7 @@ class LoginFlowTest {
 	}
 
 	@Test
-	void sai_mat_khau_va_email_khong_ton_tai_cung_mot_thong_bao() {
+	void wrongPasswordAndUnknownEmailGiveSameMessage() {
 		verifiedUser("sai@gmail.com", "matkhau123");
 		assertProblem(client.post("/api/v1/auth/login", body("sai@gmail.com", "khongphai")), 401,
 				"INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng");
@@ -101,7 +101,7 @@ class LoginFlowTest {
 	}
 
 	@Test
-	void chua_xac_minh_mat_khau_dung_tra_403_email_not_verified() {
+	void unverifiedWithCorrectPasswordReturns403EmailNotVerified() {
 		unverifiedUser("chuaxm@gmail.com", "matkhau123");
 		assertProblem(client.post("/api/v1/auth/login", body("chuaxm@gmail.com", "matkhau123")), 403,
 				"EMAIL_NOT_VERIFIED", "Email chưa được xác minh");
@@ -109,14 +109,14 @@ class LoginFlowTest {
 	}
 
 	@Test
-	void chua_xac_minh_mat_khau_sai_van_tra_401() {
+	void unverifiedWithWrongPasswordStillReturns401() {
 		unverifiedUser("chuaxm2@gmail.com", "matkhau123");
 		assertProblem(client.post("/api/v1/auth/login", body("chuaxm2@gmail.com", "khongphai")), 401,
 				"INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng");
 	}
 
 	@Test
-	void dang_xuat_xong_me_tra_401() {
+	void meReturns401AfterLogout() {
 		verifiedUser("logout@gmail.com", "matkhau123");
 		assertThat(client.post("/api/v1/auth/login", body("logout@gmail.com", "matkhau123")).getStatusCode().value())
 			.isEqualTo(200);
@@ -133,7 +133,7 @@ class LoginFlowTest {
 	}
 
 	@Test
-	void dang_nhap_doi_session_id() {
+	void loginChangesSessionId() {
 		verifiedUser("fixation@gmail.com", "matkhau123");
 		client.post("/api/v1/auth/login", body("fixation@gmail.com", "matkhau123"));
 		String before = client.sessionId();
@@ -147,7 +147,7 @@ class LoginFlowTest {
 	}
 
 	@Test
-	void qua_10_lan_dang_nhap_tra_429_co_retry_after() {
+	void moreThan10LoginsReturns429WithRetryAfter() {
 		verifiedUser("ratelimit@gmail.com", "matkhau123");
 		for (int i = 0; i < 10; i++) {
 			assertThat(client.post("/api/v1/auth/login", body("ratelimit@gmail.com", "sai" + i)).getStatusCode().value())
@@ -161,7 +161,7 @@ class LoginFlowTest {
 	}
 
 	@Test
-	void sau_proxy_tin_cay_dem_theo_ip_client_trong_x_forwarded_for() {
+	void behindTrustedProxyCountsByClientIpInXForwardedFor() {
 		// Request đi từ 127.0.0.1 (proxy nội bộ, được tin) → Tomcat lấy IP client từ X-Forwarded-For.
 		verifiedUser("xff@gmail.com", "matkhau123");
 		client.header("X-Forwarded-For", "198.51.100.1");
@@ -178,7 +178,7 @@ class LoginFlowTest {
 	}
 
 	@Test
-	void qua_30_lan_cung_email_tu_nhieu_ip_tra_429() {
+	void moreThan30AttemptsOnSameEmailFromManyIpsReturns429() {
 		verifiedUser("nhieuip@gmail.com", "matkhau123");
 		for (int i = 0; i < 30; i++) {
 			client.header("X-Forwarded-For", "198.51.100." + (10 + i));
@@ -194,19 +194,19 @@ class LoginFlowTest {
 	}
 
 	@Test
-	void providers_google_false_khi_chua_cau_hinh() throws Exception {
+	void providersGoogleFalseWhenNotConfigured() throws Exception {
 		mvc.perform(get("/api/v1/auth/providers")).andExpect(jsonPath("$.google").value(false));
 	}
 
 	@Test
-	void dang_nhap_thieu_du_lieu_tra_400_validation() {
+	void loginWithMissingDataReturns400Validation() {
 		var res = client.post("/api/v1/auth/login", "{\"email\":\"khong-phai-email\",\"password\":\"\"}");
 		assertThat(res.getStatusCode().value()).isEqualTo(400);
 		assertThat(json(res)).containsEntry("code", "VALIDATION_FAILED");
 	}
 
 	@Test
-	void mat_khau_toan_khoang_trang_khong_bi_coi_la_thieu() {
+	void whitespaceOnlyPasswordIsNotTreatedAsMissing() {
 		// 8 dấu cách là mật khẩu hợp lệ khi đăng ký nên phải đăng nhập được, không bị 400 "Vui lòng nhập mật khẩu".
 		verifiedUser("khoangtrang@gmail.com", "        ");
 		assertProblem(client.post("/api/v1/auth/login", body("khoangtrang@gmail.com", "         ")), 401,
@@ -216,7 +216,7 @@ class LoginFlowTest {
 	}
 
 	@Test
-	void dang_nhap_mat_khau_100_ky_tu_tra_401_khong_loi_500() {
+	void loginWith100CharPasswordReturns401NotServerError500() {
 		verifiedUser("dai-login@gmail.com", "matkhau123");
 		assertProblem(client.post("/api/v1/auth/login", body("dai-login@gmail.com", "a".repeat(100))), 401,
 				"INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng");

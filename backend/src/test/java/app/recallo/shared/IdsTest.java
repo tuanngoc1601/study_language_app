@@ -8,12 +8,12 @@ import org.junit.jupiter.api.Test;
 class IdsTest {
 
 	@Test
-	void sinh_uuid_version_7() {
+	void generatesUuidVersion7() {
 		assertThat(Ids.newId().version()).isEqualTo(7);
 	}
 
 	@Test
-	void uuid_tang_dan_theo_thoi_gian() {
+	void uuidsIncreaseOverTime() {
 		UUID a = Ids.newId();
 		UUID b = Ids.newId();
 		assertThat(a.toString().compareTo(b.toString())).isLessThan(0);

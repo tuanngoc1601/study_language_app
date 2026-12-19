@@ -61,7 +61,7 @@ class GoogleAccountServiceTest {
 	}
 
 	@Test
-	void lan_dau_tao_tai_khoan_da_xac_minh_khong_mat_khau_va_phat_su_kien() {
+	void firstLoginCreatesVerifiedPasswordlessAccountAndPublishesEvent() {
 		String email = unique("moi") + "@gmail.com";
 		String subject = unique("sub");
 
@@ -80,7 +80,7 @@ class GoogleAccountServiceTest {
 	}
 
 	@Test
-	void dang_nhap_lai_bang_subject_da_lien_ket() {
+	void loginAgainWithLinkedSubject() {
 		String subject = unique("sub");
 		AuthUser first = google.signIn(new GoogleProfile(subject, unique("lai") + "@gmail.com", true, "Ngọc"));
 
@@ -93,7 +93,7 @@ class GoogleAccountServiceTest {
 	}
 
 	@Test
-	void email_da_xac_minh_thi_lien_ket_giu_mat_khau() {
+	void verifiedEmailLinksAndKeepsPassword() {
 		String email = unique("cu") + "@gmail.com";
 		AuthUser existing = IdentityTestSupport.verifiedUser(users, encoder, email, "matkhau123");
 		String subject = unique("sub");
@@ -110,7 +110,7 @@ class GoogleAccountServiceTest {
 	}
 
 	@Test
-	void email_chua_xac_minh_bi_xoa_mat_khau_roi_lien_ket() { // chặn chiếm tài khoản
+	void unverifiedEmailHasPasswordRemovedThenLinks() { // chặn chiếm tài khoản
 		// Kẻ xấu đăng ký trước bằng email của nạn nhân (chưa xác minh được) và đặt mật khẩu của hắn.
 		String email = unique("nannhan") + "@gmail.com";
 		User attacker = User.register(email, encoder.encode("matkhaukexau"), "Kẻ xấu", Instant.now());
@@ -136,7 +136,7 @@ class GoogleAccountServiceTest {
 	}
 
 	@Test
-	void email_google_chua_xac_minh_bi_tu_choi() {
+	void unverifiedGoogleEmailIsRejected() {
 		String email = unique("chuaxm") + "@gmail.com";
 
 		assertThatThrownBy(() -> google.signIn(new GoogleProfile(unique("sub"), email, false, "Ngọc")))
@@ -149,7 +149,7 @@ class GoogleAccountServiceTest {
 	}
 
 	@Test
-	void ten_rong_dung_phan_truoc_a_cong() {
+	void blankNameUsesLocalPartBeforeAt() {
 		AuthUser blank = google.signIn(new GoogleProfile(unique("sub"), "Ngoc.Tran@gmail.com".replace("Ngoc",
 				unique("Ngoc")), true, "   "));
 		assertThat(blank.displayName()).startsWith("ngoc-").endsWith(".tran");
@@ -162,7 +162,7 @@ class GoogleAccountServiceTest {
 	}
 
 	@Test
-	void hai_lan_dang_nhap_dau_tien_song_song_cung_mot_tai_khoan() throws Exception {
+	void twoConcurrentFirstLoginsYieldSameAccount() throws Exception {
 		String email = unique("songsong") + "@gmail.com";
 		String subject = unique("sub");
 		var pool = Executors.newFixedThreadPool(2);

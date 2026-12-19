@@ -41,7 +41,7 @@ class IdentitySchemaTest {
 	JdbcTemplate jdbc;
 
 	@Test
-	void luu_va_tim_user_theo_email() {
+	void savesAndFindsUserByEmail() {
 		users.save(User.register("ngoc@gmail.com", "{bcrypt}x", "Ngọc", NOW));
 
 		assertThat(users.findByEmail("ngoc@gmail.com")).get()
@@ -49,7 +49,7 @@ class IdentitySchemaTest {
 	}
 
 	@Test
-	void email_trung_bi_chan_boi_db() {
+	void duplicateEmailIsRejectedByDb() {
 		users.saveAndFlush(User.register("a@b.com", null, "A", NOW));
 
 		assertThatThrownBy(() -> users.saveAndFlush(User.register("A@B.com", null, "A2", NOW)))
@@ -57,7 +57,7 @@ class IdentitySchemaTest {
 	}
 
 	@Test
-	void luu_va_tim_danh_tinh_google() {
+	void savesAndFindsGoogleIdentity() {
 		User user = users.saveAndFlush(User.register("g@b.com", null, "G", NOW));
 		identities.saveAndFlush(UserIdentity.create(user.getId(), "google", "sub-1", NOW));
 
@@ -66,7 +66,7 @@ class IdentitySchemaTest {
 	}
 
 	@Test
-	void invalidate_active_chi_danh_dau_token_cung_muc_dich() {
+	void invalidateActiveOnlyMarksTokensOfSamePurpose() {
 		User user = users.saveAndFlush(User.register("t@b.com", null, "T", NOW));
 		Instant exp = NOW.plus(1, ChronoUnit.HOURS);
 		AuthToken v1 = tokens.save(AuthToken.issue(user.getId(), TokenPurpose.VERIFY_EMAIL, new byte[] { 1 }, exp, NOW));
@@ -85,7 +85,7 @@ class IdentitySchemaTest {
 	}
 
 	@Test
-	void bang_spring_session_ton_tai() {
+	void springSessionTablesExist() {
 		assertThat(jdbc.queryForObject(
 				"select count(*) from information_schema.tables where table_name in ('spring_session','spring_session_attributes')",
 				Integer.class)).isEqualTo(2);

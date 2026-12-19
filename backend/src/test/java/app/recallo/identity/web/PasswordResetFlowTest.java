@@ -108,7 +108,7 @@ class PasswordResetFlowTest {
 	}
 
 	@Test
-	void quen_mat_khau_luon_202_va_chi_gui_khi_ton_tai() throws Exception {
+	void forgotPasswordAlways202AndSendsOnlyWhenAccountExists() throws Exception {
 		var client = device();
 		assertThat(client.post("/api/v1/auth/password/forgot", emailBody("khongco-forgot@gmail.com"))
 			.getStatusCode().value()).isEqualTo(202);
@@ -130,7 +130,7 @@ class PasswordResetFlowTest {
 	}
 
 	@Test
-	void dat_lai_xong_dang_nhap_bang_mat_khau_moi_duoc_mat_khau_cu_khong() throws Exception {
+	void resetThenLoginWorksWithNewPasswordButNotOld() throws Exception {
 		String email = verifiedAccount("doimk@gmail.com", "matkhaucu123");
 		var client = device();
 		String token = requestToken(client, email);
@@ -147,7 +147,7 @@ class PasswordResetFlowTest {
 	}
 
 	@Test
-	void dat_lai_xac_minh_luon_tai_khoan_chua_xac_minh() throws Exception {
+	void resetAlsoVerifiesUnverifiedAccount() throws Exception {
 		String email = "chuaxm-reset@gmail.com";
 		var client = device();
 		client.post("/api/v1/auth/register", RegistrationFlowTest.reg(email, "matkhau123", "Ngọc"));
@@ -159,7 +159,7 @@ class PasswordResetFlowTest {
 	}
 
 	@Test
-	void dat_lai_huy_phien_dang_nhap_o_thiet_bi_khac() throws Exception {
+	void resetRevokesSessionsOnOtherDevices() throws Exception {
 		String email = verifiedAccount("nhieuthietbi@gmail.com", "matkhaucu123");
 		var deviceA = device();
 		assertThat(deviceA.post("/api/v1/auth/login", loginBody(email, "matkhaucu123")).getStatusCode().value())
@@ -176,7 +176,7 @@ class PasswordResetFlowTest {
 	}
 
 	@Test
-	void lien_ket_dat_lai_dung_lan_hai_bao_token_invalid() throws Exception {
+	void resetLinkUsedTwiceReportsTokenInvalid() throws Exception {
 		String email = verifiedAccount("lanhai-reset@gmail.com", "matkhaucu123");
 		var client = device();
 		String token = requestToken(client, email);
@@ -188,7 +188,7 @@ class PasswordResetFlowTest {
 	}
 
 	@Test
-	void mat_khau_moi_qua_ngan_tra_400() throws Exception {
+	void tooShortNewPasswordReturns400() throws Exception {
 		String email = verifiedAccount("ngan-reset@gmail.com", "matkhaucu123");
 		var client = device();
 		String token = requestToken(client, email);
@@ -205,7 +205,7 @@ class PasswordResetFlowTest {
 	}
 
 	@Test
-	void quen_mat_khau_lan_hai_trong_mot_phut_tra_429() throws Exception {
+	void secondForgotPasswordWithinOneMinuteReturns429() throws Exception {
 		verifiedAccount("limit-forgot@gmail.com", "matkhau123");
 		var client = device();
 		assertThat(client.post("/api/v1/auth/password/forgot", emailBody("limit-forgot@gmail.com")).getStatusCode()
@@ -217,7 +217,7 @@ class PasswordResetFlowTest {
 	}
 
 	@Test
-	void quen_mat_khau_qua_20_lan_mot_ip_voi_email_khac_nhau_tra_429() {
+	void forgotPasswordOver20TimesFromOneIpWithDifferentEmailsReturns429() {
 		var client = new CookieClient(port);
 		client.header("X-Forwarded-For", "192.0.2.77");
 		for (int i = 0; i < 20; i++) {
@@ -235,7 +235,7 @@ class PasswordResetFlowTest {
 	}
 
 	@Test
-	void dat_lai_tu_trinh_duyet_da_dang_nhap_cung_tai_khoan_van_giu_phien_hien_tai() throws Exception {
+	void resetFromBrowserLoggedInToSameAccountKeepsCurrentSession() throws Exception {
 		String email = verifiedAccount("cungtk-reset@gmail.com", "matkhaucu123");
 		var deviceA = device();
 		deviceA.post("/api/v1/auth/login", loginBody(email, "matkhaucu123"));
@@ -249,7 +249,7 @@ class PasswordResetFlowTest {
 	}
 
 	@Test
-	void dat_lai_mat_khau_qua_72_byte_tra_400_va_token_van_dung_duoc() throws Exception {
+	void resetPasswordOver72BytesReturns400AndTokenStillUsable() throws Exception {
 		String email = verifiedAccount("dai-reset@gmail.com", "matkhaucu123");
 		var client = device();
 		String token = requestToken(client, email);

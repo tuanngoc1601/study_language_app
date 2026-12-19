@@ -58,7 +58,7 @@ class GoogleLoginWebTest {
 		ObjectProvider<ClientRegistrationRepository> registrations;
 
 		@Test
-		void providers_tra_google_false_va_authorization_khong_loi_500() throws Exception {
+		void providersReturnsGoogleFalseAndAuthorizationDoesNotReturn500() throws Exception {
 			mvc.perform(get("/api/v1/auth/providers"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.google").value(false));
@@ -87,14 +87,14 @@ class GoogleLoginWebTest {
 		UserRepository users;
 
 		@Test
-		void providers_tra_google_true() throws Exception {
+		void providersReturnsGoogleTrue() throws Exception {
 			mvc.perform(get("/api/v1/auth/providers"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.google").value(true));
 		}
 
 		@Test
-		void authorization_chuyen_huong_toi_google_voi_redirect_uri_theo_base_url() throws Exception {
+		void authorizationRedirectsToGoogleWithRedirectUriFromBaseUrl() throws Exception {
 			var response = mvc.perform(get("/oauth2/authorization/google"))
 				.andExpect(status().isFound())
 				.andReturn()
@@ -110,7 +110,7 @@ class GoogleLoginWebTest {
 		}
 
 		@Test
-		void callback_tu_google_khong_co_state_chuyen_ve_trang_login_bao_loi() throws Exception {
+		void googleCallbackWithoutStateRedirectsToLoginWithError() throws Exception {
 			mvc.perform(get("/login/oauth2/code/google").param("code", "x").param("state", "khong-co"))
 				.andExpect(status().isFound())
 				.andExpect(result -> assertThat(result.getResponse().getHeader("Location"))
@@ -136,7 +136,7 @@ class GoogleLoginWebTest {
 		}
 
 		@Test
-		void success_handler_dang_nhap_vao_phien_va_chuyen_ve_trang_chu() throws Exception {
+		void successHandlerLogsIntoSessionAndRedirectsToHome() throws Exception {
 			String email = "gg-" + UUID.randomUUID().toString().substring(0, 8) + "@gmail.com";
 			var request = new MockHttpServletRequest("GET", "/login/oauth2/code/google");
 			var response = new MockHttpServletResponse();
@@ -156,7 +156,7 @@ class GoogleLoginWebTest {
 		}
 
 		@Test
-		void email_google_chua_xac_minh_chuyen_ve_login_va_khong_giu_phien_oauth() throws Exception {
+		void unverifiedGoogleEmailRedirectsToLoginAndKeepsNoOauthSession() throws Exception {
 			String email = "gg-" + UUID.randomUUID().toString().substring(0, 8) + "@gmail.com";
 			var request = new MockHttpServletRequest("GET", "/login/oauth2/code/google");
 			var token = googleToken("sub-" + UUID.randomUUID(), email, false, "Ngọc");
@@ -176,7 +176,7 @@ class GoogleLoginWebTest {
 		}
 
 		@Test
-		void failure_handler_chuyen_ve_login_bao_loi() throws Exception {
+		void failureHandlerRedirectsToLoginWithError() throws Exception {
 			var response = new MockHttpServletResponse();
 
 			handler.onAuthenticationFailure(new MockHttpServletRequest(), response,

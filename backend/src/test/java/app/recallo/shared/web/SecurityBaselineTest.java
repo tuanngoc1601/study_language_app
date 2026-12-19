@@ -22,14 +22,14 @@ class SecurityBaselineTest {
 	MockMvc mvc;
 
 	@Test
-	void health_mo_cong_khai() throws Exception {
+	void healthIsPublic() throws Exception {
 		mvc.perform(get("/actuator/health"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.status").value("UP"));
 	}
 
 	@Test
-	void api_chua_dang_nhap_tra_401_problem_json() throws Exception {
+	void apiWithoutLoginReturns401ProblemJson() throws Exception {
 		mvc.perform(get("/api/v1/me"))
 			.andExpect(status().isUnauthorized())
 			.andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -38,7 +38,7 @@ class SecurityBaselineTest {
 	}
 
 	@Test
-	void actuator_khac_bi_chan() throws Exception {
+	void otherActuatorEndpointsAreBlocked() throws Exception {
 		mvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
 	}
 
