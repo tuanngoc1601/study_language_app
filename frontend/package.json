@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "api:gen": "npx --yes --package=typescript@5.9.3 --package=openapi-typescript@7.13.0 -- openapi-typescript src/lib/api/openapi.json -o src/lib/api/schema.d.ts"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.3.0",
@@ -17,6 +18,7 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.87.0",
+    "openapi-fetch": "^0.17.0",
     "radix-ui": "^1.9.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -35,6 +37,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.3.0",
+    "msw": "^3.0.12",
     "oxlint": "^1.97.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~7.0.2",

@@ -1,4 +1,6 @@
 import { createBrowserRouter, type RouteObject } from 'react-router'
+import { LoginPage } from '@/features/auth/LoginPage'
+import { RequireAuth } from '@/features/auth/RequireAuth'
 import { DecksPage } from '@/features/decks/DecksPage'
 import { HistoryPage } from '@/features/history/HistoryPage'
 import { OverviewPage } from '@/features/overview/OverviewPage'
@@ -17,7 +19,18 @@ export const appRoutes: RouteObject[] = [
   { path: '*', element: <NotFoundPage /> },
 ]
 
-export const routes: RouteObject[] = [{ path: '/', element: <AppShell />, children: appRoutes }]
+export const routes: RouteObject[] = [
+  { path: '/login', element: <LoginPage /> },
+  {
+    path: '/',
+    element: (
+      <RequireAuth>
+        <AppShell />
+      </RequireAuth>
+    ),
+    children: appRoutes,
+  },
+]
 
 export function createAppRouter() {
   return createBrowserRouter(routes)
