@@ -19,4 +19,4 @@ paths:
 - ID mới dùng `Ids.newId()` (UUIDv7). Thời gian dùng `Instant` / `timestamptz`.
 - TDD: viết test trước. Logic thuần test bằng JUnit thường; tầng DB / API test với
   `@Import(TestcontainersConfig.class)` (Postgres thật, không dùng H2).
-- Chạy test: `./gradlew test` (có JDK 25) hoặc `backend/bin/gradle-docker.sh test` (không cần JDK).
+- Chạy test: `./gradlew test` (có JDK 25) hoặc `backend/scripts/gradle-docker.sh test` (không cần JDK).

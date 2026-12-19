@@ -33,7 +33,7 @@ Dừng: `docker compose down` (thêm `-v` để xóa cả dữ liệu).
 ## Test
 
 ```bash
-backend/bin/gradle-docker.sh test      # backend, không cần JDK (hoặc: cd backend && ./gradlew test)
+backend/scripts/gradle-docker.sh test      # backend, không cần JDK (hoặc: cd backend && ./gradlew test)
 cd frontend && npm install && npm test # frontend
 ```
 

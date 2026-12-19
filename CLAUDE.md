@@ -21,7 +21,7 @@ dùng"). Mỗi người có tài khoản riêng; dữ liệu lưu trên máy ch�
 cp .env.example .env                 # lần đầu
 docker compose up -d --wait          # app: http://localhost:5173 · Mailpit: http://localhost:8125 · API: :8081
 
-backend/bin/gradle-docker.sh test    # test backend không cần JDK (hoặc: cd backend && ./gradlew test)
+backend/scripts/gradle-docker.sh test    # test backend không cần JDK (hoặc: cd backend && ./gradlew test)
 cd frontend && npm test              # test frontend
 cd frontend && npm run typecheck && npm run lint && npm run build
 ```
