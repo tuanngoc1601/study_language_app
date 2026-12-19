@@ -36,6 +36,25 @@ class OpenApiContractTest {
 	MockMvc mvc;
 
 	@Test
+	void vocabularyOperationsHaveStableIds() throws Exception {
+		String spec = mvc.perform(get("/api/v1/openapi.json").with(user("contract")))
+			.andExpect(status().isOk())
+			.andReturn()
+			.getResponse()
+			.getContentAsString(StandardCharsets.UTF_8);
+		java.util.Set<String> ids = new java.util.HashSet<>();
+		JSON.readTree(spec).get("paths").forEach(path -> path.forEach(op -> {
+			if (op.has("operationId")) {
+				ids.add(op.get("operationId").asString());
+			}
+		}));
+		assertThat(ids).noneMatch(id -> id.matches(".*_\\d+$"));
+		assertThat(ids).contains("listDecks", "getDeck", "createDeck", "updateDeck", "deleteDeck", "listEntries",
+				"getEntry", "createEntry", "updateEntry", "deleteEntry", "restoreEntry", "bulkCreateEntries",
+				"findDuplicateEntries");
+	}
+
+	@Test
 	void openApiMatchesFrontendFile() throws Exception {
 		// /api/v1/openapi.json không công khai trên production: test gọi với người dùng đã đăng nhập.
 		String actual = mvc.perform(get("/api/v1/openapi.json").with(user("contract")))

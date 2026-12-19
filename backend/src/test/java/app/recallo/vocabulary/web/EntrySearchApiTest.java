@@ -237,6 +237,22 @@ class EntrySearchApiTest {
 	}
 
 	@Test
+	void duplicateCheckOver200AnswersReturns400() throws Exception {
+		AuthUser user = newUser();
+		String many = java.util.stream.IntStream.range(0, 201)
+			.mapToObj(i -> "\"w" + i + "\"")
+			.collect(java.util.stream.Collectors.joining(","));
+		duplicates(user, "{\"en\":[" + many + "]}").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+			.andExpect(jsonPath("$.errors[0].field").value("en"))
+			.andExpect(jsonPath("$.errors[0].message").value("Tối đa 200 đáp án mỗi lần kiểm tra"));
+		String ok = java.util.stream.IntStream.range(0, 200)
+			.mapToObj(i -> "\"w" + i + "\"")
+			.collect(java.util.stream.Collectors.joining(","));
+		duplicates(user, "{\"en\":[" + ok + "]}").andExpect(status().isOk());
+	}
+
+	@Test
 	void neverReturnsOtherUsersEntries() throws Exception {
 		AuthUser alice = newUser();
 		AuthUser bob = newUser();

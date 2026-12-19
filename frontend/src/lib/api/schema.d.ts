@@ -155,9 +155,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_1"];
+        get: operations["listDecks"];
         put?: never;
-        post: operations["create_1"];
+        post: operations["createDeck"];
         delete?: never;
         options?: never;
         head?: never;
@@ -171,13 +171,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
+        get: operations["getDeck"];
         put?: never;
         post?: never;
-        delete: operations["delete_1"];
+        delete: operations["deleteDeck"];
         options?: never;
         head?: never;
-        patch: operations["update_1"];
+        patch: operations["updateDeck"];
         trace?: never;
     };
     "/api/v1/entries": {
@@ -187,9 +187,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list"];
+        get: operations["listEntries"];
         put?: never;
-        post: operations["create"];
+        post: operations["createEntry"];
         delete?: never;
         options?: never;
         head?: never;
@@ -205,7 +205,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["createBulk"];
+        post: operations["bulkCreateEntries"];
         delete?: never;
         options?: never;
         head?: never;
@@ -221,7 +221,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["duplicates"];
+        post: operations["findDuplicateEntries"];
         delete?: never;
         options?: never;
         head?: never;
@@ -237,7 +237,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["restore"];
+        post: operations["restoreEntry"];
         delete?: never;
         options?: never;
         head?: never;
@@ -251,13 +251,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get"];
+        get: operations["getEntry"];
         put?: never;
         post?: never;
-        delete: operations["delete"];
+        delete: operations["deleteEntry"];
         options?: never;
         head?: never;
-        patch: operations["update"];
+        patch: operations["updateEntry"];
         trace?: never;
     };
     "/api/v1/me": {
@@ -632,7 +632,7 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    listDecks: {
         parameters: {
             query?: never;
             header?: never;
@@ -652,7 +652,7 @@ export interface operations {
             };
         };
     };
-    create_1: {
+    createDeck: {
         parameters: {
             query?: never;
             header?: never;
@@ -676,7 +676,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    getDeck: {
         parameters: {
             query?: never;
             header?: never;
@@ -698,7 +698,7 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    deleteDeck: {
         parameters: {
             query?: never;
             header?: never;
@@ -718,7 +718,7 @@ export interface operations {
             };
         };
     };
-    update_1: {
+    updateDeck: {
         parameters: {
             query?: never;
             header?: never;
@@ -744,7 +744,7 @@ export interface operations {
             };
         };
     };
-    list: {
+    listEntries: {
         parameters: {
             query?: {
                 deckId?: string;
@@ -770,7 +770,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    createEntry: {
         parameters: {
             query?: never;
             header?: never;
@@ -794,7 +794,7 @@ export interface operations {
             };
         };
     };
-    createBulk: {
+    bulkCreateEntries: {
         parameters: {
             query?: never;
             header?: never;
@@ -818,7 +818,7 @@ export interface operations {
             };
         };
     };
-    duplicates: {
+    findDuplicateEntries: {
         parameters: {
             query?: never;
             header?: never;
@@ -842,7 +842,7 @@ export interface operations {
             };
         };
     };
-    restore: {
+    restoreEntry: {
         parameters: {
             query?: never;
             header?: never;
@@ -866,7 +866,7 @@ export interface operations {
             };
         };
     };
-    get: {
+    getEntry: {
         parameters: {
             query?: never;
             header?: never;
@@ -888,7 +888,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    deleteEntry: {
         parameters: {
             query?: never;
             header?: never;
@@ -908,7 +908,7 @@ export interface operations {
             };
         };
     };
-    update: {
+    updateEntry: {
         parameters: {
             query?: never;
             header?: never;

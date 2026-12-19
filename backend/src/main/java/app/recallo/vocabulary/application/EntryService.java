@@ -47,6 +47,8 @@ public class EntryService {
 
 	static final int MAX_BULK_ITEMS = 500;
 
+	static final int MAX_DUPLICATE_CHECK = 200;
+
 	private final EntryRepository entries;
 
 	private final EntrySearchRepository search;
@@ -142,6 +144,9 @@ public class EntryService {
 
 	@Transactional(readOnly = true)
 	public List<DuplicateResponse> findDuplicates(UUID userId, DuplicateRequest request) {
+		if (request.en() != null && request.en().size() > MAX_DUPLICATE_CHECK) {
+			throw new ValidationException(List.of(new FieldError("en", "Tối đa 200 đáp án mỗi lần kiểm tra")));
+		}
 		List<String> keys = request.en() == null ? List.of()
 				: request.en().stream().map(Text::normalize).filter(k -> !k.isEmpty()).distinct().toList();
 		if (keys.isEmpty()) {

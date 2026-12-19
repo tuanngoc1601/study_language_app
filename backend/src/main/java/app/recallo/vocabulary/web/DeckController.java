@@ -19,6 +19,7 @@ import app.recallo.vocabulary.application.DeckService;
 import app.recallo.vocabulary.web.VocabularyDtos.DeckPatch;
 import app.recallo.vocabulary.web.VocabularyDtos.DeckRequest;
 import app.recallo.vocabulary.web.VocabularyDtos.DeckResponse;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 
 @RestController
@@ -31,22 +32,26 @@ class DeckController {
 	}
 
 	@GetMapping("/api/v1/decks")
+	@Operation(operationId = "listDecks")
 	List<DeckResponse> list(@AuthenticationPrincipal AuthUser user) {
 		return decks.list(user.id());
 	}
 
 	@PostMapping("/api/v1/decks")
 	@ResponseStatus(HttpStatus.CREATED)
+	@Operation(operationId = "createDeck")
 	DeckResponse create(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody DeckRequest request) {
 		return decks.create(user.id(), request);
 	}
 
 	@GetMapping("/api/v1/decks/{id}")
+	@Operation(operationId = "getDeck")
 	DeckResponse get(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id) {
 		return decks.get(user.id(), id);
 	}
 
 	@PatchMapping("/api/v1/decks/{id}")
+	@Operation(operationId = "updateDeck")
 	DeckResponse update(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id,
 			@Valid @RequestBody DeckPatch patch) {
 		return decks.update(user.id(), id, patch);
@@ -54,6 +59,7 @@ class DeckController {
 
 	@DeleteMapping("/api/v1/decks/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Operation(operationId = "deleteDeck")
 	void delete(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id) {
 		decks.delete(user.id(), id);
 	}
