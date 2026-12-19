@@ -1,0 +1,90 @@
+# Recallo — Lộ trình triển khai
+
+**Spec:** `docs/superpowers/specs/2026-12-19-recallo-design.md` (đã duyệt 2026-12-19)
+
+Spec gồm nhiều phần độc lập nên được chia thành 8 kế hoạch. Mỗi kế hoạch kết thúc bằng phần mềm
+chạy được, test được. Kế hoạch chi tiết của từng giai đoạn được viết **khi bắt đầu giai đoạn đó**, dựa
+trên code thật đã có; tài liệu này cố định phạm vi và **giao diện giữa các giai đoạn** để chúng ghép
+được với nhau.
+
+| # | Kế hoạch | Phụ thuộc | Kết quả chạy được |
+|---|---|---|---|
+| 01 | Nền móng | — | `docker compose up` chạy Postgres + Mailpit + backend + frontend; khung giao diện 5 màn hình trống; CI xanh |
+| 02 | Tài khoản | 01 | Đăng ký → xác minh email (Mailpit) → đăng nhập / đăng xuất; quên mật khẩu; Google; route được bảo vệ |
+| 03 | Bộ từ & từ | 02 | CRUD bộ từ, CRUD từ, tìm kiếm, dán hàng loạt, cảnh báo trùng |
+| 04 | Chấm điểm | 03 | Thư viện Java thuần: chấm điểm + hàng đợi hỏi lại, 61 case từ bản cũ pass |
+| 05 | Luyện tập | 03, 04 | Thiết lập → câu hỏi → phản hồi → hỏi lại → "Tính là đúng" → kết quả → luyện lại câu sai |
+| 06 | Lịch sử & Tổng quan | 05 | Trang Lịch sử (danh sách, chi tiết), trang Tổng quan (số liệu, biểu đồ 7 phiên) |
+| 07 | Cài đặt | 02 | Đổi tên, đổi / đặt mật khẩu, giao diện sáng / tối, xóa tài khoản |
+| 08 | Đóng gói | 01–07 | Image chạy thật, `docker-compose.prod.yml` chạy local, E2E Playwright đủ luồng chính trong CI |
+
+Thứ tự thực hiện: 01 → 02 → 03 → 04 → 05 → 06 → 07 → 08 (07 có thể làm song song sau 02).
+
+## Quy ước dùng chung cho mọi kế hoạch
+
+- Thư mục: `backend/` (Gradle Kotlin DSL, package gốc `app.recallo`), `frontend/` (Vite + React + TS).
+- Migration Flyway đánh số theo giai đoạn, **không sửa file đã commit**:
+  `V1__extensions.sql` (01), `V2__identity.sql` (02), `V3__vocabulary.sql` (03),
+  `V4__practice.sql` (05). Thay đổi sau đó: file số tiếp theo.
+- API dưới `/api/v1`. Lỗi trả `application/problem+json` (RFC 9457) với thuộc tính bổ sung
+  `code` (chuỗi IN_HOA, ví dụ `DECK_NAME_TAKEN`) và `errors: [{field, message}]` khi lỗi validation.
+- ID là UUIDv7, sinh ở ứng dụng bằng `app.recallo.shared.Ids.newId(): UUID` (01).
+- Chữ hiển thị cho người dùng bằng tiếng Việt; tên code bằng tiếng Anh.
+- Mỗi commit kết thúc bằng dòng `Co-Authored-By` theo cấu hình phiên làm việc.
+
+## Giao diện giữa các giai đoạn
+
+Các tên dưới đây là cam kết: giai đoạn sau dùng đúng tên / kiểu này.
+
+### 01 → mọi giai đoạn
+- `app.recallo.shared.Ids.newId(): UUID` — UUIDv7.
+- `app.recallo.shared.web.ApiProblem` — factory `ProblemDetail`:
+  `static ProblemDetail of(HttpStatus status, String code, String detail)`.
+- `app.recallo.shared.web.ApiException extends RuntimeException` — `(HttpStatus status, String code, String detail)`;
+  `GlobalExceptionHandler` đổi thành Problem Details. `NotFoundException(String code)` là lớp con 404.
+- Frontend: `AppShell` (layout), `navItems` (`src/app/layout/nav-items.ts`), `ThemeProvider` / `useTheme()`
+  (`src/app/theme.tsx`), router trong `src/app/router.tsx` — giai đoạn sau thêm route vào mảng `appRoutes`.
+
+### 02 → 03, 05, 06, 07
+- `app.recallo.identity.AuthUser` — `record AuthUser(UUID id, String email, String displayName)`, lấy trong
+  controller bằng `@AuthenticationPrincipal AuthUser user`.
+- Sự kiện (Spring `ApplicationEvent`, phát sau commit):
+  `app.recallo.identity.UserRegistered(UUID userId)` — phát khi tài khoản được tạo (email hoặc Google);
+  `app.recallo.identity.UserDeleted(UUID userId)`.
+- Frontend: `src/lib/api/client.ts` export `api` (openapi-fetch, tự gắn header `X-XSRF-TOKEN`),
+  `ApiError` (có `status`, `code`, `fieldErrors`); `useMe()` (TanStack Query, key `['me']`);
+  `<RequireAuth>` bảo vệ route, chuyển về `/login?next=...` khi 401.
+- Sinh kiểu TypeScript từ OpenAPI: lệnh `npm run api:gen` (định nghĩa ở 02); file sinh ra
+  `frontend/src/lib/api/schema.d.ts` được commit; CI kiểm tra không lệch.
+
+### 03 → 04, 05, 06
+- `app.recallo.shared.text.Text` — hàm thuần dùng chung:
+  `String normalize(String)`, `String stripDiacritics(String)`, `List<String> splitAnswers(String)`,
+  `boolean hasAnswer(List<String>)`.
+- `app.recallo.vocabulary.VocabularyApi` (bean công khai cho module `practice`):
+  - `List<PracticeEntry> findForPractice(UUID userId, Set<UUID> deckIds, Scope scope, ZoneId zone, Instant now)`
+  - `Optional<PracticeEntry> findEntry(UUID userId, UUID entryId)`
+  - `void recordFirstGrade(UUID userId, UUID entryId, Grade grade)` — đúng: correct+1, sai: wrong+1, gần đúng: không đổi
+  - `void acceptAnswer(UUID userId, UUID entryId, Lang lang, String typed, Optional<Grade> previousFirstGrade)`
+  - `record PracticeEntry(UUID id, List<String> en, List<String> vi)`
+  - `enum Scope { TODAY, WEEK, ALL, HARD }`, `enum Lang { EN, VI }` (trong `app.recallo.shared`).
+
+### 04 → 05
+- Package `app.recallo.practice.domain.grading`:
+  - `enum Grade { CORRECT, NEAR, WRONG }` (đặt trong `app.recallo.shared` để `vocabulary` dùng được)
+  - `record DiffPart(String text, boolean changed)`, `record Diff(List<DiffPart> typed, List<DiffPart> answer)`
+  - `record GradeResult(Grade grade, Optional<Diff> diff)`
+  - `Grader.grade(String typed, List<String> answers, Lang lang): GradeResult`
+  - `Grader.sessionScore(List<Grade> firstGrades): int` (0–100)
+  - `RetryQueue.askAgain(boolean isFirstAttempt, Grade grade): boolean` — quy tắc hỏi lại
+    (lần đầu: hỏi lại nếu WRONG; lần sau: hỏi lại nếu khác CORRECT).
+- Nguồn để chuyển: `git show 0a4798c:src/lib/grading.ts`, `...:src/lib/grading.test.ts`,
+  `...:src/lib/session.ts`, `...:src/lib/session.test.ts`, `...:src/lib/entries.ts`, `...:src/lib/entries.test.ts`.
+
+### 05 → 06
+- `app.recallo.practice.PracticeApi`:
+  - `Page<SessionSummary> listFinished(UUID userId, Pageable page)`
+  - `Optional<SessionDetail> findDetail(UUID userId, UUID sessionId)`
+  - `List<SessionSummary> recentFinished(UUID userId, int limit)`
+  - `List<LocalDate> practiceDays(UUID userId, ZoneId zone)` — dùng tính chuỗi ngày học liên tiếp.
+- Sự kiện `app.recallo.practice.PracticeSessionFinished(UUID userId, UUID sessionId, int score)`.
