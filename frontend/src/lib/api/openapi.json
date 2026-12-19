@@ -212,7 +212,7 @@
     },
     "/api/v1/decks" : {
       "get" : {
-        "operationId" : "list",
+        "operationId" : "list_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -338,6 +338,61 @@
       }
     },
     "/api/v1/entries" : {
+      "get" : {
+        "operationId" : "list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "deckId",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntryPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "entry-controller" ]
+      },
       "post" : {
         "operationId" : "create",
         "requestBody" : {
@@ -360,6 +415,37 @@
               }
             },
             "description" : "Created"
+          }
+        },
+        "tags" : [ "entry-controller" ]
+      }
+    },
+    "/api/v1/entries/duplicates" : {
+      "post" : {
+        "operationId" : "duplicates",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DuplicateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DuplicateResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "entry-controller" ]
@@ -562,6 +648,49 @@
           }
         }
       },
+      "DuplicateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "en" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "excludeEntryId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "DuplicateResponse" : {
+        "type" : "object",
+        "properties" : {
+          "deckId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "deckName" : {
+            "type" : "string"
+          },
+          "en" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "vi" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
       "EmailRequest" : {
         "type" : "object",
         "properties" : {
@@ -572,6 +701,33 @@
           }
         },
         "required" : [ "email" ]
+      },
+      "EntryPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EntryResponse"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
       },
       "EntryPatch" : {
         "type" : "object",

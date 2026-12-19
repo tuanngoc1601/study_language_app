@@ -1,18 +1,32 @@
 package app.recallo.vocabulary.application;
 
 import java.time.Clock;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import app.recallo.shared.text.Text;
 import app.recallo.shared.web.ApiException;
 import app.recallo.shared.web.NotFoundException;
+import app.recallo.shared.web.ValidationException;
+import app.recallo.shared.web.ValidationException.FieldError;
 import app.recallo.vocabulary.application.EntryValidator.Cleaned;
 import app.recallo.vocabulary.domain.Entry;
+import app.recallo.vocabulary.domain.Deck;
+import app.recallo.vocabulary.persistence.DeckRepository;
 import app.recallo.vocabulary.persistence.EntryRepository;
+import app.recallo.vocabulary.persistence.EntrySearchRepository;
+import app.recallo.vocabulary.persistence.EntrySearchRepository.Sort;
+import app.recallo.vocabulary.web.VocabularyDtos.DuplicateRequest;
+import app.recallo.vocabulary.web.VocabularyDtos.DuplicateResponse;
+import app.recallo.vocabulary.web.VocabularyDtos.EntryPage;
 import app.recallo.vocabulary.web.VocabularyDtos.EntryPatch;
 import app.recallo.vocabulary.web.VocabularyDtos.EntryRequest;
 import app.recallo.vocabulary.web.VocabularyDtos.EntryResponse;
@@ -21,14 +35,27 @@ import app.recallo.vocabulary.web.VocabularyDtos.EntryRestoreRequest;
 @Service
 public class EntryService {
 
+	static final int DEFAULT_PAGE_SIZE = 50;
+
+	static final int MAX_PAGE_SIZE = 100;
+
+	static final int MAX_DUPLICATES = 10;
+
 	private final EntryRepository entries;
+
+	private final EntrySearchRepository search;
+
+	private final DeckRepository deckRepository;
 
 	private final DeckService decks;
 
 	private final Clock clock;
 
-	public EntryService(EntryRepository entries, DeckService decks, Clock clock) {
+	public EntryService(EntryRepository entries, EntrySearchRepository search, DeckRepository deckRepository,
+			DeckService decks, Clock clock) {
 		this.entries = entries;
+		this.search = search;
+		this.deckRepository = deckRepository;
 		this.decks = decks;
 		this.clock = clock;
 	}
@@ -39,6 +66,61 @@ public class EntryService {
 		Cleaned c = EntryValidator.validateOrThrow(request.en(), request.vi(), request.note());
 		Entry entry = Entry.create(userId, request.deckId(), c.en(), c.vi(), c.note(), clock.instant());
 		return toResponse(entries.saveAndFlush(entry));
+	}
+
+	@Transactional(readOnly = true)
+	public EntryPage list(UUID userId, UUID deckId, String q, String sortName, Integer page, Integer size) {
+		List<FieldError> errors = new java.util.ArrayList<>();
+		Sort sort = Sort.NEWEST;
+		if (sortName != null && !sortName.isEmpty()) {
+			try {
+				sort = Sort.valueOf(sortName.toUpperCase(Locale.ROOT));
+			}
+			catch (IllegalArgumentException e) {
+				errors.add(new FieldError("sort", "Cách sắp xếp không hợp lệ"));
+			}
+		}
+		int pageNumber = page == null ? 0 : page;
+		int pageSize = size == null ? DEFAULT_PAGE_SIZE : size;
+		if (pageNumber < 0) {
+			errors.add(new FieldError("page", "Trang không hợp lệ"));
+		}
+		if (pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
+			errors.add(new FieldError("size", "Kích thước trang cần 1–100"));
+		}
+		if (!errors.isEmpty()) {
+			throw new ValidationException(errors);
+		}
+		if (deckId != null) {
+			decks.requireOwned(userId, deckId);
+		}
+		String folded = q == null ? "" : Text.fold(q.strip());
+		long total = search.count(userId, deckId, folded);
+		long offset = (long) pageNumber * pageSize;
+		List<EntryResponse> items = offset >= total ? List.of()
+				: search.search(userId, deckId, folded, sort, (int) offset, pageSize)
+					.stream()
+					.map(EntryService::toResponse)
+					.toList();
+		return new EntryPage(items, pageNumber, pageSize, total, (int) ((total + pageSize - 1) / pageSize));
+	}
+
+	@Transactional(readOnly = true)
+	public List<DuplicateResponse> findDuplicates(UUID userId, DuplicateRequest request) {
+		List<String> keys = request.en() == null ? List.of()
+				: request.en().stream().map(Text::normalize).filter(k -> !k.isEmpty()).distinct().toList();
+		if (keys.isEmpty()) {
+			return List.of();
+		}
+		List<Entry> found = search.findDuplicates(userId, keys, request.excludeEntryId(), MAX_DUPLICATES);
+		Map<UUID, String> deckNames = deckRepository
+			.findAllById(found.stream().map(Entry::getDeckId).collect(Collectors.toSet()))
+			.stream()
+			.collect(Collectors.toMap(Deck::getId, Deck::getName));
+		return found.stream()
+			.map(e -> new DuplicateResponse(e.getId(), e.getDeckId(), deckNames.get(e.getDeckId()), e.getEn(),
+					e.getVi()))
+			.toList();
 	}
 
 	@Transactional(readOnly = true)

@@ -155,7 +155,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list"];
+        get: operations["list_1"];
         put?: never;
         post: operations["create_1"];
         delete?: never;
@@ -187,9 +187,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["list"];
         put?: never;
         post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entries/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["duplicates"];
         delete?: never;
         options?: never;
         head?: never;
@@ -272,9 +288,34 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        DuplicateRequest: {
+            en?: string[];
+            /** Format: uuid */
+            excludeEntryId?: string;
+        };
+        DuplicateResponse: {
+            /** Format: uuid */
+            deckId?: string;
+            deckName?: string;
+            en?: string[];
+            /** Format: uuid */
+            id?: string;
+            vi?: string[];
+        };
         EmailRequest: {
             /** Format: email */
             email: string;
+        };
+        EntryPage: {
+            items?: components["schemas"]["EntryResponse"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalItems?: number;
+            /** Format: int32 */
+            totalPages?: number;
         };
         EntryPatch: {
             /** Format: uuid */
@@ -561,7 +602,7 @@ export interface operations {
             };
         };
     };
-    list: {
+    list_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -673,6 +714,32 @@ export interface operations {
             };
         };
     };
+    list: {
+        parameters: {
+            query?: {
+                deckId?: string;
+                q?: string;
+                sort?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntryPage"];
+                };
+            };
+        };
+    };
     create: {
         parameters: {
             query?: never;
@@ -693,6 +760,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["EntryResponse"];
+                };
+            };
+        };
+    };
+    duplicates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DuplicateResponse"][];
                 };
             };
         };

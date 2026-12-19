@@ -60,4 +60,13 @@ public final class VocabularyDtos {
 			@NotNull(message = "Thiếu thời điểm tạo") Instant createdAt) {
 	}
 
+	public record EntryPage(List<EntryResponse> items, int page, int size, long totalItems, int totalPages) {
+	}
+
+	public record DuplicateRequest(List<String> en, UUID excludeEntryId) {
+	}
+
+	public record DuplicateResponse(UUID id, UUID deckId, String deckName, List<String> en, List<String> vi) {
+	}
+
 }
