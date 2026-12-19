@@ -44,6 +44,20 @@ Trước khi báo xong: test backend + test, typecheck, lint, build frontend đ�
 - Chữ trên giao diện, comment, tên test bằng **tiếng Việt**; tên biến / hàm / class bằng tiếng Anh.
 - Quy tắc chi tiết theo vùng code: `.claude/rules/backend.md`, `frontend.md`, `database.md`.
 
+## Module identity (tài khoản)
+
+- `app.recallo.identity`: gói gốc chỉ có `AuthUser` (principal, implements `Principal`), `UserRegistered`,
+  `IdentityProperties`; phần còn lại nằm trong `application`, `domain`, `persistence`, `web` (không dùng từ module khác).
+- Phiên là cookie `SESSION` (Spring Session JDBC, 30 ngày), CSRF dạng SPA (`GET /api/v1/auth/csrf` → header
+  `X-XSRF-TOKEN`). Email gửi sau commit; `UserRegistered` chỉ nên được nghe bằng listener transactional / after-commit.
+- Mã lỗi auth: `VALIDATION_FAILED` 400, `TOKEN_INVALID` 400, `UNAUTHENTICATED` 401, `INVALID_CREDENTIALS` 401,
+  `EMAIL_NOT_VERIFIED` 403, `CSRF_INVALID` 403, `WRONG_PASSWORD` 403, `EMAIL_TAKEN` 409, `RATE_LIMITED` 429.
+- Test: `IdentityTestSupport` (`verifiedUser`, `as(user)` cho MockMvc, `CookieClient` cho request thật qua cổng) và
+  `RecordingMailSender` (bắt email gửi ra). **Không trộn `as()` và `CookieClient` trong một lớp test**: `csrf()` đổi
+  kho token CSRF của filter nên làm hỏng request thật.
+- Cập nhật hợp đồng OpenAPI: `UPDATE_OPENAPI=1 backend/scripts/gradle-docker.sh test --tests '*OpenApiContractTest'`
+  rồi `cd frontend && npm run api:gen` (commit cả `schema.d.ts`).
+
 ## Quy trình
 
 Dùng plugin **Superpowers**: brainstorming → writing-plans → TDD → verification-before-completion →

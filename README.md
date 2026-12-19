@@ -28,6 +28,15 @@ docker compose up -d --wait
 Lần đầu khởi động mất vài phút để tải thư viện. Cổng có thể đổi trong `.env`.
 Đăng nhập Google: làm theo [docs/setup/google-oauth.md](docs/setup/google-oauth.md).
 
+## Tài khoản dev
+
+1. Mở <http://localhost:5173/register>, đăng ký bằng email bất kỳ (ví dụ `ban@example.com`). Mật khẩu 8–128 ký tự
+   và không quá 72 byte (ký tự có dấu chiếm nhiều byte hơn).
+2. Mở Mailpit <http://localhost:8125>, mở email "Xác minh email của bạn — Recallo" và bấm liên kết trong email.
+3. Bạn được đăng nhập luôn. "Quên mật khẩu" cũng gửi email về Mailpit.
+
+Đăng nhập Google cần cấu hình riêng, xem [docs/setup/google-oauth.md](docs/setup/google-oauth.md).
+
 Dừng: `docker compose down` (thêm `-v` để xóa cả dữ liệu).
 
 ## Test
