@@ -3,7 +3,7 @@ import { authRoutes } from '@/features/auth/auth-routes'
 import { RequireAuth } from '@/features/auth/RequireAuth'
 import { DeckDetailPage } from '@/features/decks/DeckDetailPage'
 import { DecksPage } from '@/features/decks/DecksPage'
-import { ImportPage } from '@/features/decks/ImportPage'
+import { BulkImportPage } from '@/features/decks/BulkImportPage'
 import { HistoryPage } from '@/features/history/HistoryPage'
 import { OverviewPage } from '@/features/overview/OverviewPage'
 import { PracticePage } from '@/features/practice/PracticePage'
@@ -17,7 +17,7 @@ export const appRoutes: RouteObject[] = [
   { path: 'practice', element: <PracticePage /> },
   { path: 'decks', element: <DecksPage /> },
   { path: 'decks/:deckId', element: <DeckDetailPage /> },
-  { path: 'decks/:deckId/import', element: <ImportPage /> },
+  { path: 'decks/:deckId/import', element: <BulkImportPage /> },
   { path: 'history', element: <HistoryPage /> },
   { path: 'settings', element: <SettingsPage /> },
   { path: '*', element: <NotFoundPage /> },
