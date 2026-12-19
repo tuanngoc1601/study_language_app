@@ -78,7 +78,7 @@ Các tên dưới đây là cam kết: giai đoạn sau dùng đúng tên / ki�
   - `record PracticeEntry(UUID id, List<String> en, List<String> vi)`
   - `enum Scope { TODAY, WEEK, ALL, HARD }`, `enum Lang { EN, VI }` (trong `app.recallo.shared`).
 
-### 04 → 05
+### 04 → 05 (đã xong ở kế hoạch 04)
 - Package `app.recallo.practice.domain.grading`:
   - `enum Grade { CORRECT, NEAR, WRONG }` (đặt trong `app.recallo.shared` để `vocabulary` dùng được)
   - `record DiffPart(String text, boolean changed)`, `record Diff(List<DiffPart> typed, List<DiffPart> answer)`
@@ -89,6 +89,11 @@ Các tên dưới đây là cam kết: giai đoạn sau dùng đúng tên / ki�
     (lần đầu: hỏi lại nếu WRONG; lần sau: hỏi lại nếu khác CORRECT).
 - Nguồn để chuyển: `git show 0a4798c:src/lib/grading.ts`, `...:src/lib/grading.test.ts`,
   `...:src/lib/session.ts`, `...:src/lib/session.test.ts`, `...:src/lib/entries.ts`, `...:src/lib/entries.test.ts`.
+- Kế hoạch 05 giới hạn `typed` **≤ 200 ký tự** (bằng giới hạn một đáp án, vì "Tính là đúng" thêm câu gõ vào đáp án).
+- "Tính là đúng" phải giữ cả giới hạn **≤ 20 đáp án** mỗi bên (từ chối hoặc không thêm khi đã đủ): chi phí chấm
+  tỉ lệ với độ dài câu gõ × số đáp án × số dạng viết tắt (đo trường hợp xấu nhất ~0,25 giây / lần chấm). Cân nhắc
+  giới hạn tần suất endpoint trả lời.
+  Ba case `session.test.ts` (xáo trộn, giới hạn số câu, phạm vi) chuyển ở kế hoạch 05.
 
 ### 05 → 06
 - `app.recallo.practice.PracticeApi`:
