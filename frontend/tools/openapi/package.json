@@ -1,0 +1,9 @@
+{
+  "name": "recallo-openapi-tools",
+  "private": true,
+  "description": "Bộ sinh kiểu TypeScript từ OpenAPI, tách riêng vì openapi-typescript cần TypeScript 5 (app dùng 7).",
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

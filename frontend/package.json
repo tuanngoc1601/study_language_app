@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
-    "api:gen": "npx --yes --package=typescript@5.9.3 --package=openapi-typescript@7.13.0 -- openapi-typescript src/lib/api/openapi.json -o src/lib/api/schema.d.ts"
+    "api:gen": "npm --prefix tools/openapi ci --silent --ignore-scripts && node tools/openapi/node_modules/openapi-typescript/bin/cli.js src/lib/api/openapi.json -o src/lib/api/schema.d.ts"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.3.0",
