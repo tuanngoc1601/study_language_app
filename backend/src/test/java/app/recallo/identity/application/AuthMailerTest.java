@@ -7,10 +7,12 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 
 import app.recallo.RecordingMailSender;
 import app.recallo.TestcontainersConfig;
+import app.recallo.identity.IdentityProperties;
 import jakarta.mail.BodyPart;
 import jakarta.mail.Multipart;
 import jakarta.mail.Part;
 import jakarta.mail.internet.MimeMessage;
+import java.util.concurrent.CountDownLatch;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +33,9 @@ class AuthMailerTest {
 
 	@Autowired
 	PlatformTransactionManager txManager;
+
+	@Autowired
+	IdentityProperties props;
 
 	TransactionTemplate tx;
 
@@ -101,6 +106,36 @@ class AuthMailerTest {
 		// email sau vẫn gửi được
 		mailer.sendPasswordReset("a@b.com", "A", "t2");
 		assertThat(recorder.awaitCount(1, ofSeconds(5))).hasSize(1);
+	}
+
+	@Test
+	void hang_doi_day_thi_khong_nem_ra_ngoai_ca_trong_va_ngoai_transaction() throws Exception {
+		var executor = AuthMailer.newExecutor(1, 1);
+		var release = new CountDownLatch(1);
+		try {
+			Runnable block = () -> {
+				try {
+					release.await();
+				}
+				catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+				}
+			};
+			executor.execute(block); // chiếm luồng
+			executor.execute(block); // chiếm hàng đợi
+			var saturated = new AuthMailer(recorder, props, executor);
+
+			assertThatCode(() -> saturated.sendVerification("a@b.com", "A", "t")).doesNotThrowAnyException();
+			assertThatCode(() -> tx.execute(s -> {
+				saturated.sendPasswordReset("a@b.com", "A", "t");
+				return null;
+			})).doesNotThrowAnyException();
+			assertThat(recorder.awaitCount(1, ofMillis(300))).isEmpty();
+		}
+		finally {
+			release.countDown();
+			executor.shutdown();
+		}
 	}
 
 	private static String parts(Part part, String mime) throws Exception {

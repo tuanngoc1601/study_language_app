@@ -7,6 +7,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -33,18 +34,30 @@ public class AuthMailer {
 
 	private final SpringTemplateEngine templates = new SpringTemplateEngine();
 
-	private final ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+	private final ThreadPoolTaskExecutor executor;
 
+	@Autowired
 	public AuthMailer(JavaMailSender mailSender, IdentityProperties properties) {
+		this(mailSender, properties, newExecutor(2, 100));
+	}
+
+	/** Cho test: truyền executor nhỏ để mô phỏng hàng đợi đầy. */
+	AuthMailer(JavaMailSender mailSender, IdentityProperties properties, ThreadPoolTaskExecutor executor) {
 		this.mailSender = mailSender;
 		this.properties = properties;
+		this.executor = executor;
 		templates.addTemplateResolver(resolver(TemplateMode.HTML, "*.html"));
 		templates.addTemplateResolver(resolver(TemplateMode.TEXT, "*.txt"));
+	}
+
+	static ThreadPoolTaskExecutor newExecutor(int threads, int queue) {
+		var executor = new ThreadPoolTaskExecutor();
 		executor.setThreadNamePrefix("mail-");
-		executor.setCorePoolSize(2);
-		executor.setMaxPoolSize(2);
-		executor.setQueueCapacity(100);
+		executor.setCorePoolSize(threads);
+		executor.setMaxPoolSize(threads);
+		executor.setQueueCapacity(queue);
 		executor.initialize();
+		return executor;
 	}
 
 	private static ClassLoaderTemplateResolver resolver(TemplateMode mode, String pattern) {
@@ -76,7 +89,15 @@ public class AuthMailer {
 	}
 
 	private void dispatch(String email, String subject, String template, String displayName, String link) {
-		Runnable task = () -> executor.execute(() -> send(email, subject, template, displayName, link));
+		Runnable task = () -> {
+			try {
+				executor.execute(() -> send(email, subject, template, displayName, link));
+			}
+			catch (RuntimeException e) {
+				// Hàng đợi đầy (SMTP chậm/lỗi): bỏ email, không làm hỏng request hay commit.
+				log.warn("Không xếp được email '{}' vào hàng đợi: {}", template, e.getClass().getSimpleName());
+			}
+		};
 		if (TransactionSynchronizationManager.isSynchronizationActive()) {
 			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
 				@Override
@@ -106,8 +127,8 @@ public class AuthMailer {
 			mailSender.send(message);
 		}
 		catch (Exception e) {
-			// Không log địa chỉ email đầy đủ hay token.
-			log.warn("Không gửi được email '{}': {}", template, e.toString());
+			// Chỉ log tên lớp lỗi: thông điệp có thể chứa địa chỉ email.
+			log.warn("Không gửi được email '{}': {}", template, e.getClass().getSimpleName());
 		}
 	}
 
