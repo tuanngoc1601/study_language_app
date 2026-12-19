@@ -1,8 +1,11 @@
 package app.recallo.vocabulary.web;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /** DTO của API bộ từ / từ. */
@@ -35,6 +38,26 @@ public final class VocabularyDtos {
 
 	public record DeckResponse(UUID id, String name, String description, long entryCount, Instant createdAt,
 			Instant updatedAt) {
+	}
+
+	/** Nội dung từ được kiểm tra bởi {@code EntryValidator} (không dùng Bean Validation cho en / vi / note). */
+	public record EntryRequest(@NotNull(message = "Cần chọn bộ từ") UUID deckId, List<String> en, List<String> vi,
+			String note) {
+	}
+
+	/** {@code null} = giữ nguyên; đổi {@code deckId} là chuyển bộ. */
+	public record EntryPatch(UUID deckId, List<String> en, List<String> vi, String note) {
+	}
+
+	public record EntryResponse(UUID id, UUID deckId, List<String> en, List<String> vi, String note,
+			int correctCount, int wrongCount, Instant createdAt, Instant updatedAt) {
+	}
+
+	public record EntryRestoreRequest(@NotNull(message = "Thiếu id từ") UUID id,
+			@NotNull(message = "Cần chọn bộ từ") UUID deckId, List<String> en, List<String> vi, String note,
+			@Min(value = 0, message = "Số lần đúng không hợp lệ") int correctCount,
+			@Min(value = 0, message = "Số lần sai không hợp lệ") int wrongCount,
+			@NotNull(message = "Thiếu thời điểm tạo") Instant createdAt) {
 	}
 
 }

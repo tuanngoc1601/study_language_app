@@ -157,7 +157,7 @@ export interface paths {
         };
         get: operations["list"];
         put?: never;
-        post: operations["create"];
+        post: operations["create_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -165,6 +165,54 @@ export interface paths {
         trace?: never;
     };
     "/api/v1/decks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        patch: operations["update_1"];
+        trace?: never;
+    };
+    "/api/v1/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entries/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/entries/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -227,6 +275,52 @@ export interface components {
         EmailRequest: {
             /** Format: email */
             email: string;
+        };
+        EntryPatch: {
+            /** Format: uuid */
+            deckId?: string;
+            en?: string[];
+            note?: string;
+            vi?: string[];
+        };
+        EntryRequest: {
+            /** Format: uuid */
+            deckId: string;
+            en?: string[];
+            note?: string;
+            vi?: string[];
+        };
+        EntryResponse: {
+            /** Format: int32 */
+            correctCount?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            deckId?: string;
+            en?: string[];
+            /** Format: uuid */
+            id?: string;
+            note?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            vi?: string[];
+            /** Format: int32 */
+            wrongCount?: number;
+        };
+        EntryRestoreRequest: {
+            /** Format: int32 */
+            correctCount?: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            deckId: string;
+            en?: string[];
+            /** Format: uuid */
+            id: string;
+            note?: string;
+            vi?: string[];
+            /** Format: int32 */
+            wrongCount?: number;
         };
         LoginRequest: {
             /** Format: email */
@@ -487,7 +581,7 @@ export interface operations {
             };
         };
     };
-    create: {
+    create_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -511,7 +605,7 @@ export interface operations {
             };
         };
     };
-    get: {
+    get_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -529,6 +623,122 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DeckResponse"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeckPatch"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeckResponse"];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntryResponse"];
+                };
+            };
+        };
+    };
+    restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryRestoreRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntryResponse"];
+                };
+            };
+        };
+    };
+    get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EntryResponse"];
                 };
             };
         };
@@ -564,7 +774,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DeckPatch"];
+                "application/json": components["schemas"]["EntryPatch"];
             };
         };
         responses: {
@@ -574,7 +784,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["DeckResponse"];
+                    "*/*": components["schemas"]["EntryResponse"];
                 };
             };
         };
