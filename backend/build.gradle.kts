@@ -36,6 +36,8 @@ dependencies {
 	implementation("org.flywaydb:flyway-database-postgresql")
 	implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1")
 	implementation("com.github.f4b6a3:uuid-creator:6.1.1")
+	implementation("com.bucket4j:bucket4j_jdk17-core:8.23.0")
+	implementation("com.github.ben-manes.caffeine:caffeine")
 	implementation("org.springframework.modulith:spring-modulith-observability-api")
 	implementation("org.springframework.modulith:spring-modulith-starter-core")
 	implementation("org.springframework.modulith:spring-modulith-starter-jpa")

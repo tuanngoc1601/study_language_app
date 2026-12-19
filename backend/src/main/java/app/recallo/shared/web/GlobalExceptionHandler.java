@@ -2,8 +2,10 @@ package app.recallo.shared.web;
 
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -12,8 +14,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 class GlobalExceptionHandler {
 
 	@ExceptionHandler(ApiException.class)
-	ProblemDetail handleApi(ApiException ex) {
-		return ApiProblem.of(ex.status(), ex.code(), ex.getMessage());
+	ResponseEntity<ProblemDetail> handleApi(ApiException ex) {
+		ResponseEntity.BodyBuilder response = ResponseEntity.status(ex.status());
+		if (ex.retryAfterSeconds() != null) {
+			response.header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.retryAfterSeconds()));
+		}
+		return response.body(ApiProblem.of(ex.status(), ex.code(), ex.getMessage()));
 	}
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)

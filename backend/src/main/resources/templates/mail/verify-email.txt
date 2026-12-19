@@ -1,0 +1,11 @@
+Chào [[${displayName}]],
+
+Cảm ơn bạn đã đăng ký Recallo. Hãy xác minh địa chỉ email của bạn để bắt đầu.
+
+Xác minh email: [[${link}]]
+
+Liên kết có hiệu lực trong 24 giờ.
+
+Nếu bạn không yêu cầu, hãy bỏ qua email này.
+
+Recallo

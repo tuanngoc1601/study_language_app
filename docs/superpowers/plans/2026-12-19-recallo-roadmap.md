@@ -47,10 +47,16 @@ Các tên dưới đây là cam kết: giai đoạn sau dùng đúng tên / ki�
 
 ### 02 → 03, 05, 06, 07
 - `app.recallo.identity.AuthUser` — `record AuthUser(UUID id, String email, String displayName)`, lấy trong
-  controller bằng `@AuthenticationPrincipal AuthUser user`.
+  controller bằng `@AuthenticationPrincipal AuthUser user`. `AuthUser` implements `java.security.Principal`.
+- `app.recallo.identity.IdentityTestSupport` (test): `verifiedUser(...)`, `as(user)` (MockMvc), `CookieClient` (request
+  thật); không trộn `as()` và `CookieClient` trong một lớp test.
+- `PasswordResetService.revokeOtherSessions(UUID userId, String | Collection<String> keepSessionIds)` — hủy các phiên
+  khác của người dùng; kế hoạch 07 dùng khi đổi mật khẩu.
+- Mật khẩu: 8–128 ký tự **và** ≤ 72 byte UTF-8 (giới hạn bcrypt). Cấu hình `server.forward-headers-strategy: native`.
 - Sự kiện (Spring `ApplicationEvent`, phát sau commit):
-  `app.recallo.identity.UserRegistered(UUID userId)` — phát khi tài khoản được tạo (email hoặc Google);
-  `app.recallo.identity.UserDeleted(UUID userId)`.
+  `app.recallo.identity.UserRegistered(UUID userId)` — phát khi tài khoản được tạo (email hoặc Google); nơi nghe
+  phải là listener transactional / after-commit.
+  `UserDeleted(UUID userId)` **chuyển sang kế hoạch 07** (xóa tài khoản), không có trong 02.
 - Frontend: `src/lib/api/client.ts` export `api` (openapi-fetch, tự gắn header `X-XSRF-TOKEN`),
   `ApiError` (có `status`, `code`, `fieldErrors`); `useMe()` (TanStack Query, key `['me']`);
   `<RequireAuth>` bảo vệ route, chuyển về `/login?next=...` khi 401.
