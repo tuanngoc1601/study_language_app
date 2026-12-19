@@ -70,4 +70,6 @@ services:
 volumes:
   db-data:
   gradle-cache:
-    name: recallo-gradle-cache   # dùng chung với backend/bin/gradle-docker.sh
+    # Tách khỏi cache của backend/bin/gradle-docker.sh: hai container dùng chung một
+    # thư mục Gradle sẽ tranh khóa cache (PID khác namespace).
+    name: recallo-gradle-cache-dev
