@@ -41,7 +41,8 @@ Trước khi báo xong: test backend + test, typecheck, lint, build frontend đ�
 
 - API dưới `/api/v1`; lỗi là Problem Details (`application/problem+json`) có thuộc tính `code`.
 - Frontend gọi backend cùng origin (Vite proxy `/api`, `/oauth2`, `/login/oauth2`) — không cấu hình CORS.
-- Chữ trên giao diện, comment, tên test bằng **tiếng Việt**; tên biến / hàm / class bằng tiếng Anh.
+- **Mọi định danh bằng tiếng Anh** (class, hàm, method test, biến, file, cột DB, API). Tiếng Việt chỉ trong chuỗi
+  hiển thị, comment và mô tả test dạng chuỗi (`it('…')`, `@DisplayName`). Chi tiết: `.claude/rules/naming.md`.
 - Quy tắc chi tiết theo vùng code: `.claude/rules/backend.md`, `frontend.md`, `database.md`.
 
 ## Module identity (tài khoản)

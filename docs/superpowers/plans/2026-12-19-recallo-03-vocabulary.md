@@ -34,6 +34,8 @@ react-hook-form + zod, shadcn/ui, MSW.
 - Danh sách từ phân trang, mặc định 50 / trang, tối đa 100.
 - Đáp án lưu đã làm sạch: NFC, `;` → `,`, gộp khoảng trắng, `strip()`, bỏ rỗng, bỏ trùng (theo `Text.normalize`).
 - Mọi chữ hiển thị (UI, `detail` lỗi, thông báo validation) bằng tiếng Việt. Không đọc / in `.env`.
+- **Mọi định danh bằng tiếng Anh**, kể cả tên method test Java (camelCase mô tả hành vi); tiếng Việt chỉ trong chuỗi,
+  comment và mô tả test dạng chuỗi (`it('…')`, `@DisplayName`) — `.claude/rules/naming.md`.
 - Frontend: chỉ dùng token màu, thành phần shadcn, nhãn luôn hiện, lỗi dưới ô, vùng chạm ≥ 44px, mobile-first
   (`.claude/rules/frontend.md`).
 
@@ -92,24 +94,24 @@ hàng loạt "Mỗi lần thêm tối đa 500 từ" (field `items`), lỗi từn
   (khối `describe('chuẩn hóa')`) và `…:src/lib/entries.test.ts`, thêm:
 
 ```java
-@Test void bo_hoa_thuong_dau_cau_khoang_trang() {
+@Test void ignoresCasePunctuationAndExtraSpaces() {
   assertThat(Text.normalize("  Hello,   World!? ")).isEqualTo("hello world");
   assertThat(Text.normalize("well-known")).isEqualTo("well known");
   assertThat(Text.normalize("9 a.m.")).isEqualTo("9 am");
 }
-@Test void giu_nhay_trong_tu_bo_nhay_bao_ngoai_doi_nhay_cong() {
+@Test void keepsInnerApostrophesDropsOuterQuotesAndStraightensCurlyOnes() {
   assertThat(Text.normalize("‘It’s’ o’clock")).isEqualTo("it's o'clock");
   assertThat(Text.normalize("“dogs’”")).isEqualTo("dogs");
 }
-@Test void dua_unicode_ve_nfc() { assertThat(Text.normalize(nfd("quả táo"))).isEqualTo(nfc("quả táo")); }
-@Test void bo_dau_tieng_viet_ke_ca_d() { assertThat(Text.stripDiacritics("Đường đi khó")).isEqualTo("Duong di kho"); }
-@Test void fold_cho_tim_kiem() { assertThat(Text.fold("QUẢ Táo")).isEqualTo("qua tao"); }
-@Test void tach_dap_an_theo_cham_phay() { assertThat(Text.splitAnswers(" big;  large ;; ")).containsExactly("big", "large"); }
-@Test void chi_dau_cau_khong_tinh_la_dap_an() { assertThat(Text.hasAnswer(List.of("?!", " "))).isFalse(); assertThat(Text.hasAnswer(List.of("?!", "ok"))).isTrue(); }
-@Test void lam_sach_dap_an() {
+@Test void normalizesUnicodeToNfc() { assertThat(Text.normalize(nfd("quả táo"))).isEqualTo(nfc("quả táo")); }
+@Test void stripsVietnameseDiacriticsIncludingD() { assertThat(Text.stripDiacritics("Đường đi khó")).isEqualTo("Duong di kho"); }
+@Test void foldsTextForSearch() { assertThat(Text.fold("QUẢ Táo")).isEqualTo("qua tao"); }
+@Test void splitsAnswersOnSemicolons() { assertThat(Text.splitAnswers(" big;  large ;; ")).containsExactly("big", "large"); }
+@Test void punctuationOnlyIsNotAnAnswer() { assertThat(Text.hasAnswer(List.of("?!", " "))).isFalse(); assertThat(Text.hasAnswer(List.of("?!", "ok"))).isTrue(); }
+@Test void cleansAnswers() {
   assertThat(Text.cleanAnswers(List.of(" Big  dog ", "big dog!", nfd("quả;táo"), ""))).containsExactly("Big dog", nfc("quả,táo"));
 }
-@Test void null_an_toan() { assertThat(Text.normalize(null)).isEmpty(); assertThat(Text.cleanAnswers(null)).isEmpty(); }
+@Test void handlesNullSafely() { assertThat(Text.normalize(null)).isEmpty(); assertThat(Text.cleanAnswers(null)).isEmpty(); }
 ```
 
 - [ ] **Step 2: Chạy, xác nhận thất bại** — `backend/scripts/gradle-docker.sh test --tests '*TextTest'` → FAIL (thiếu lớp).
@@ -200,20 +202,20 @@ it('cùng kết quả normalize với backend cho các case chung', () => { /* b
 - [ ] **Step 1: Viết test thất bại**
 
 ```java
-@Test void luu_entry_voi_mang_va_tinh_san_khoa() { /* create(en ["Big", "large!"], vi ["to"]) → enKeys ["big","large"], searchText chứa "big\nlarge!\nto" đã fold */ }
-@Test void ten_bo_tu_trung_khong_phan_biet_hoa_thuong_bi_db_chan() { /* "IELTS" rồi "ielts" cùng user → DataIntegrityViolationException */ }
-@Test void xoa_bo_tu_xoa_ca_tu() { }
-@Test void xoa_nguoi_dung_xoa_ca_bo_tu_va_tu() { }
-@Test void backfill_tao_bo_mac_dinh_cho_nguoi_dung_cu() {
+@Test void savesEntryArraysAndDerivesSearchKeys() { /* create(en ["Big", "large!"], vi ["to"]) → enKeys ["big","large"], searchText chứa "big\nlarge!\nto" đã fold */ }
+@Test void databaseRejectsDuplicateDeckNameIgnoringCase() { /* "IELTS" rồi "ielts" cùng user → DataIntegrityViolationException */ }
+@Test void deletingDeckDeletesItsEntries() { }
+@Test void deletingUserDeletesDecksAndEntries() { }
+@Test void backfillCreatesDefaultDeckForExistingUsers() {
   // PostgreSQLContainer riêng (không dùng context Spring): Flyway.configure().target("2").migrate() → chèn 1 user bằng SQL
   // → Flyway (không target).migrate() → user đó có đúng 1 bộ "Từ của tôi"
 }
 // DefaultDeckListenerTest — dùng Spring Modulith Scenario:
-@Test void dang_ky_tao_bo_tu_mac_dinh(Scenario scenario) {
+@Test void signUpCreatesDefaultDeck(Scenario scenario) {
   scenario.publish(new UserRegistered(userId)).andWaitForStateChange(() -> decks.findByUserIdOrderByCreatedAtAscIdAsc(userId), l -> !l.isEmpty())
     .andVerify(l -> assertThat(l).extracting(Deck::getName).containsExactly("Từ của tôi"));
 }
-@Test void su_kien_lap_lai_khong_tao_trung() { }
+@Test void repeatedEventDoesNotCreateDuplicateDeck() { }
 ```
 
 - [ ] **Step 2: Chạy, xác nhận thất bại** — `backend/scripts/gradle-docker.sh test --tests 'app.recallo.vocabulary.*'` → FAIL.
@@ -252,16 +254,16 @@ it('cùng kết quả normalize với backend cho các case chung', () => { /* b
 - [ ] **Step 1: Viết test thất bại**
 
 ```java
-@Test void tao_va_liet_ke_bo_tu_kem_so_tu() { }
-@Test void ten_trung_khac_hoa_thuong_tra_409() { }
-@Test void ten_rong_hoac_qua_60_ky_tu_tra_400_loi_tung_truong() { /* field name: "Tên bộ từ cần 1–60 ký tự" */ }
-@Test void mo_ta_qua_300_ky_tu_tra_400() { }
-@Test void doi_ten_va_mo_ta() { }
-@Test void doi_ten_trung_bo_khac_tra_409_trung_chinh_no_thi_duoc() { }
-@Test void xoa_bo_tu_xoa_ca_tu_va_lan_hai_tra_404() { }
-@Test void toi_da_200_bo_tu() { }
-@Test void nguoi_khac_goi_bo_tu_cua_toi_nhan_404() { /* GET/PATCH/DELETE bằng user B → 404 DECK_NOT_FOUND */ }
-@Test void chua_dang_nhap_tra_401() { }
+@Test void createsAndListsDecksWithEntryCounts() { }
+@Test void duplicateNameIgnoringCaseReturns409() { }
+@Test void blankOrTooLongNameReturns400WithFieldError() { /* field name: "Tên bộ từ cần 1–60 ký tự" */ }
+@Test void descriptionOver300CharsReturns400() { }
+@Test void updatesNameAndDescription() { }
+@Test void renameToOtherDecksNameReturns409ButOwnNameIsAllowed() { }
+@Test void deleteRemovesEntriesAndSecondDeleteReturns404() { }
+@Test void limitsUsersTo200Decks() { }
+@Test void otherUserGets404ForMyDeck() { /* GET/PATCH/DELETE bằng user B → 404 DECK_NOT_FOUND */ }
+@Test void unauthenticatedRequestReturns401() { }
 ```
 
 - [ ] **Step 2: Chạy, xác nhận thất bại** — `... test --tests '*DeckApiTest'` → FAIL.
@@ -301,15 +303,15 @@ it('cùng kết quả normalize với backend cho các case chung', () => { /* b
 - [ ] **Step 1: Viết test thất bại**
 
 ```java
-@Test void them_tu_lam_sach_dap_an_va_luu_nfc() { /* en [" Big  dog ", nfd("quả;táo")] → ["Big dog", "quả,táo"] dạng NFC */ }
-@Test void thieu_dap_an_chi_dau_cau_tra_400() { /* en ["?!"] → field en "Cần ít nhất một đáp án tiếng Anh" */ }
-@Test void qua_20_dap_an_hoac_dap_an_qua_200_ky_tu_tra_400() { }
-@Test void sua_tu_va_chuyen_sang_bo_khac() { }
-@Test void chuyen_sang_bo_cua_nguoi_khac_tra_404() { }
-@Test void xoa_roi_khoi_phuc_giu_id_bo_dem_va_ngay_tao() { }
-@Test void khoi_phuc_hai_lan_tra_409() { }
-@Test void khoi_phuc_vao_bo_da_xoa_tra_404() { }
-@Test void nguoi_khac_doc_sua_xoa_tu_cua_toi_nhan_404() { }
+@Test void createEntryCleansAnswersAndStoresNfc() { /* en [" Big  dog ", nfd("quả;táo")] → ["Big dog", "quả,táo"] dạng NFC */ }
+@Test void punctuationOnlyAnswerReturns400() { /* en ["?!"] → field en "Cần ít nhất một đáp án tiếng Anh" */ }
+@Test void tooManyOrTooLongAnswersReturn400() { }
+@Test void updatesEntryAndMovesItToAnotherDeck() { }
+@Test void movingToAnotherUsersDeckReturns404() { }
+@Test void restoreAfterDeleteKeepsIdCountersAndCreatedAt() { }
+@Test void restoringTwiceReturns409() { }
+@Test void restoringIntoDeletedDeckReturns404() { }
+@Test void otherUserGets404ReadingUpdatingOrDeletingMyEntry() { }
 ```
 
 - [ ] **Step 2: Chạy, xác nhận thất bại** — `... test --tests '*EntryApiTest'` → FAIL.
@@ -342,15 +344,15 @@ it('cùng kết quả normalize với backend cho các case chung', () => { /* b
 - [ ] **Step 1: Viết test thất bại**
 
 ```java
-@Test void tim_khong_dau_va_khong_phan_biet_hoa_thuong() { /* "quả táo" tìm bằng "qua tao", "TÁO", "táo" */ }
-@Test void tim_trong_tieng_anh_tieng_viet_va_ghi_chu() { }
-@Test void ky_tu_phan_tram_va_gach_duoi_khong_khop_tat_ca() { /* q "%" và "_" → 0 kết quả khi không từ nào chứa ký tự đó */ }
-@Test void loc_theo_bo_tu_va_bo_cua_nguoi_khac_tra_404() { }
-@Test void bon_kieu_sap_xep() { }
-@Test void phan_trang_on_dinh_khi_nhieu_tu_cung_thoi_diem() { /* 120 từ cùng createdAt (dán hàng loạt), size 50: 3 trang, không trùng / thiếu id, totalItems 120 */ }
-@Test void size_qua_100_hoac_sort_la_tra_400() { }
-@Test void kiem_tra_trung_khac_bo_khac_dau_cau() { /* có "Big; large" ở bộ IELTS → duplicates ["large!"] trả mục đó kèm deckName "IELTS"; excludeEntryId loại chính nó */ }
-@Test void khong_thay_tu_cua_nguoi_khac() { }
+@Test void searchIgnoresDiacriticsAndCase() { /* "quả táo" tìm bằng "qua tao", "TÁO", "táo" */ }
+@Test void searchMatchesEnglishVietnameseAndNote() { }
+@Test void percentAndUnderscoreDoNotMatchEverything() { /* q "%" và "_" → 0 kết quả khi không từ nào chứa ký tự đó */ }
+@Test void filtersByDeckAndReturns404ForAnotherUsersDeck() { }
+@Test void supportsFourSortOrders() { }
+@Test void pagingIsStableWhenEntriesShareCreatedAt() { /* 120 từ cùng createdAt (dán hàng loạt), size 50: 3 trang, không trùng / thiếu id, totalItems 120 */ }
+@Test void sizeOver100OrUnknownSortReturns400() { }
+@Test void findsDuplicatesAcrossDecksIgnoringPunctuation() { /* có "Big; large" ở bộ IELTS → duplicates ["large!"] trả mục đó kèm deckName "IELTS"; excludeEntryId loại chính nó */ }
+@Test void neverReturnsOtherUsersEntries() { }
 ```
 
 - [ ] **Step 2: Chạy, xác nhận thất bại** — `... test --tests '*EntrySearchApiTest'` → FAIL.
@@ -377,11 +379,11 @@ it('cùng kết quả normalize với backend cho các case chung', () => { /* b
 - [ ] **Step 1: Viết test thất bại**
 
 ```java
-@Test void them_500_muc_trong_mot_lan() { }
-@Test void qua_500_hoac_rong_tra_400() { }
-@Test void mot_muc_sai_khong_luu_gi_va_bao_dung_vi_tri() { /* items[1].vi, items[3].en */ }
-@Test void luu_dang_nfc_tu_van_ban_nfd() { }
-@Test void bo_tu_cua_nguoi_khac_tra_404() { }
+@Test void creates500EntriesAtOnce() { }
+@Test void over500OrEmptyReturns400() { }
+@Test void oneInvalidItemSavesNothingAndReportsItsIndex() { /* items[1].vi, items[3].en */ }
+@Test void storesNfcFromNfdInput() { }
+@Test void anotherUsersDeckReturns404() { }
 ```
 
 - [ ] **Step 2: Chạy, xác nhận thất bại** — `... test --tests '*BulkEntryApiTest'` → FAIL.
