@@ -53,7 +53,9 @@ public class TokenService {
 		AuthToken token = tokens.findByTokenHash(sha256(raw))
 				.filter(t -> t.getPurpose() == purpose && t.isUsable(now))
 				.orElseThrow(TokenService::invalid);
-		token.markUsed(now);
+		if (tokens.markUsedIfUnused(token.getId(), now) != 1) {
+			throw invalid();
+		}
 		return token.getUserId();
 	}
 

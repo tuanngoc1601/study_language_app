@@ -21,4 +21,9 @@ public interface AuthTokenRepository extends JpaRepository<AuthToken, UUID> {
 	@Query("update AuthToken t set t.usedAt = :now where t.userId = :userId and t.purpose = :purpose and t.usedAt is null")
 	int invalidateActive(@Param("userId") UUID userId, @Param("purpose") TokenPurpose purpose, @Param("now") Instant now);
 
+	/** Đánh dấu đã dùng nguyên tử; trả về 1 nếu token còn chưa dùng, 0 nếu đã bị dùng trước đó. */
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("update AuthToken t set t.usedAt = :now where t.id = :id and t.usedAt is null")
+	int markUsedIfUnused(@Param("id") UUID id, @Param("now") Instant now);
+
 }

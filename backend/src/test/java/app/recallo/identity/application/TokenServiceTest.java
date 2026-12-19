@@ -11,7 +11,13 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Base64;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +32,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import app.recallo.TestcontainersConfig;
 import app.recallo.identity.domain.User;
 import app.recallo.identity.persistence.UserRepository;
+import app.recallo.shared.web.ApiException;
 
 @SpringBootTest
 @Import({ TestcontainersConfig.class, TokenServiceTest.ClockConfig.class })
@@ -190,7 +197,39 @@ class TokenServiceTest {
 	void chuoi_rac_hoac_rong_bao_token_invalid() {
 		for (String bad : new String[] { "", "abc", "   ", "!!!@@@", null }) {
 			assertThatThrownBy(() -> tokens.consume(bad, VERIFY_EMAIL))
-					.hasFieldOrPropertyWithValue("code", "TOKEN_INVALID");
+					.as(String.valueOf(bad)).hasFieldOrPropertyWithValue("code", "TOKEN_INVALID");
+		}
+	}
+
+	@Test
+	void hai_luong_dong_thoi_chi_mot_luong_dung_duoc_token() throws Exception {
+		var t = tokens.issue(uid, RESET_PASSWORD);
+		var start = new CountDownLatch(1);
+		var pool = Executors.newFixedThreadPool(2);
+		try {
+			List<Future<Object>> results = new ArrayList<>();
+			for (int i = 0; i < 2; i++) {
+				results.add(pool.submit(() -> {
+					start.await();
+					try {
+						return tokens.consume(t, RESET_PASSWORD);
+					}
+					catch (ApiException ex) {
+						return ex;
+					}
+				}));
+			}
+			start.countDown();
+			List<Object> outcomes = new ArrayList<>();
+			for (Future<Object> f : results) {
+				outcomes.add(f.get(30, TimeUnit.SECONDS));
+			}
+			assertThat(outcomes).filteredOn(o -> o instanceof UUID).containsExactly(uid);
+			assertThat(outcomes).filteredOn(o -> o instanceof ApiException).hasSize(1)
+					.allSatisfy(o -> assertThat(((ApiException) o).code()).isEqualTo("TOKEN_INVALID"));
+		}
+		finally {
+			pool.shutdownNow();
 		}
 	}
 
