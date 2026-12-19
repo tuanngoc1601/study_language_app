@@ -36,4 +36,15 @@ class GlobalExceptionHandler {
 		return problem;
 	}
 
+	@ExceptionHandler(ValidationException.class)
+	ProblemDetail handleProgrammaticValidation(ValidationException ex) {
+		ProblemDetail problem = ApiProblem.of(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED",
+				"Dữ liệu không hợp lệ");
+		problem.setProperty("errors", ex.errors()
+			.stream()
+			.map(error -> Map.of("field", error.field(), "message", error.message()))
+			.toList());
+		return problem;
+	}
+
 }

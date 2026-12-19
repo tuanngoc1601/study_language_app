@@ -41,7 +41,11 @@ Trước khi báo xong: test backend + test, typecheck, lint, build frontend đ�
 
 - API dưới `/api/v1`; lỗi là Problem Details (`application/problem+json`) có thuộc tính `code`.
 - Frontend gọi backend cùng origin (Vite proxy `/api`, `/oauth2`, `/login/oauth2`) — không cấu hình CORS.
-- Chữ trên giao diện, comment, tên test bằng **tiếng Việt**; tên biến / hàm / class bằng tiếng Anh.
+- **Mọi định danh bằng tiếng Anh** (class, hàm, method test, biến, file, cột DB, API). Tiếng Việt chỉ trong chuỗi
+  hiển thị, comment và mô tả test dạng chuỗi (`it('…')`, `@DisplayName`). Chi tiết: `.claude/rules/naming.md`.
+- Đổi API thì cập nhật hợp đồng OpenAPI (dùng chung mọi module):
+  `UPDATE_OPENAPI=1 backend/scripts/gradle-docker.sh test --tests '*OpenApiContractTest'` rồi
+  `cd frontend && npm run api:gen` (commit cả `openapi.json` và `schema.d.ts`).
 - Quy tắc chi tiết theo vùng code: `.claude/rules/backend.md`, `frontend.md`, `database.md`.
 
 ## Module identity (tài khoản)
@@ -55,8 +59,23 @@ Trước khi báo xong: test backend + test, typecheck, lint, build frontend đ�
 - Test: `IdentityTestSupport` (`verifiedUser`, `as(user)` cho MockMvc, `CookieClient` cho request thật qua cổng) và
   `RecordingMailSender` (bắt email gửi ra). **Không trộn `as()` và `CookieClient` trong một lớp test**: `csrf()` đổi
   kho token CSRF của filter nên làm hỏng request thật.
-- Cập nhật hợp đồng OpenAPI: `UPDATE_OPENAPI=1 backend/scripts/gradle-docker.sh test --tests '*OpenApiContractTest'`
-  rồi `cd frontend && npm run api:gen` (commit cả `schema.d.ts`).
+
+## Module vocabulary (bộ từ và từ)
+
+- Backend `app.recallo.vocabulary` (gói `application`, `domain`, `persistence`, `web`) quản lý hai bảng: `decks`
+  (bộ từ, tối đa 200 / người, tên duy nhất theo người, chuẩn NFC) và `entries` (từ: `en[]`, `vi[]`, `note`). Frontend
+  nằm ở `frontend/src/features/decks`. Bộ mặc định "Từ của tôi" được tạo bất đồng bộ sau khi đăng ký (listener
+  Modulith nghe `UserRegistered`).
+- Bộ / từ không thuộc người dùng hoặc không tồn tại đều trả 404 (`DECK_NOT_FOUND`, `ENTRY_NOT_FOUND`), không lộ tồn tại.
+- Mã lỗi: `DECK_NOT_FOUND` 404, `ENTRY_NOT_FOUND` 404, `DECK_NAME_TAKEN` 409, `DECK_LIMIT_REACHED` 409,
+  `ENTRY_EXISTS` 409 (khôi phục từ đã có lại).
+- `entries.en_keys` (đáp án tiếng Anh đã chuẩn hóa, GIN) dùng phát hiện trùng; `entries.search_text` (chữ đã gập dấu,
+  GIN `gin_trgm_ops` nhờ extension `pg_trgm`) dùng tìm kiếm không dấu ("qua tao" thấy "quả táo").
+- **`app.recallo.shared.text.Text` (backend) và `frontend/src/lib/text.ts` phải giữ giống hệt nhau** (normalize,
+  stripDiacritics, splitAnswers, hasAnswer); đổi một bên phải đổi bên kia cùng test.
+- Giới hạn: bulk tối đa 500 từ, phân trang `size` tối đa 100, `duplicates` nhận tối đa 200 đáp án và trả tối đa 10 kết quả.
+- Mỗi endpoint có `@Operation(operationId = "...")` cố định (vd. `listDecks`, `bulkCreateEntries`); thêm endpoint thì
+  đặt tên rồi cập nhật hợp đồng OpenAPI (mục Quy ước).
 
 ## Quy trình
 

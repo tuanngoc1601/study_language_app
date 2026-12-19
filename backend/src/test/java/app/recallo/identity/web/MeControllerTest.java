@@ -40,7 +40,7 @@ class MeControllerTest {
 	PasswordEncoder encoder;
 
 	@Test
-	void me_voi_as_tra_thong_tin_nguoi_dung_va_providers() throws Exception {
+	void meWithAsReturnsUserInfoAndProviders() throws Exception {
 		AuthUser user = IdentityTestSupport.verifiedUser(users, encoder, "as@gmail.com", "matkhau123");
 		identities.saveAndFlush(UserIdentity.create(user.id(), "google", "sub-as", Instant.now()));
 
@@ -53,7 +53,7 @@ class MeControllerTest {
 	}
 
 	@Test
-	void nguoi_dung_da_bi_xoa_thi_me_tra_401() throws Exception {
+	void meReturns401WhenUserWasDeleted() throws Exception {
 		AuthUser user = IdentityTestSupport.verifiedUser(users, encoder, "xoa@gmail.com", "matkhau123");
 		users.deleteById(user.id());
 

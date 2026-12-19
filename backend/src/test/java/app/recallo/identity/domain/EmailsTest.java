@@ -7,12 +7,12 @@ import org.junit.jupiter.api.Test;
 class EmailsTest {
 
 	@Test
-	void bo_khoang_trang_va_chu_hoa() {
+	void trimsWhitespaceAndLowercases() {
 		assertThat(Emails.normalize("  Ngoc@Gmail.COM ")).isEqualTo("ngoc@gmail.com");
 	}
 
 	@Test
-	void null_thanh_chuoi_rong() {
+	void nullBecomesEmptyString() {
 		assertThat(Emails.normalize(null)).isEmpty();
 	}
 

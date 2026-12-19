@@ -39,7 +39,7 @@ class CsrfTest {
 	MockMvc mvc;
 
 	@Test
-	void post_khong_co_csrf_tra_403_csrf_invalid_json() throws Exception {
+	void postWithoutCsrfReturns403CsrfInvalidJson() throws Exception {
 		mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content("{}"))
 			.andExpect(status().isForbidden())
 			.andExpect(content().contentTypeCompatibleWith("application/problem+json"))
@@ -48,7 +48,7 @@ class CsrfTest {
 	}
 
 	@Test
-	void luong_spa_lay_cookie_roi_gui_header_thi_qua() {
+	void spaFlowFetchesCookieThenSendsHeaderAndPasses() {
 		CookieClient client = new CookieClient(port);
 		var csrf = client.get("/api/v1/auth/csrf");
 		assertThat(csrf.getStatusCode().value()).isEqualTo(200);
@@ -63,7 +63,7 @@ class CsrfTest {
 	}
 
 	@Test
-	void cookie_co_nhung_thieu_header_tra_403_csrf_invalid() {
+	void cookiePresentButHeaderMissingReturns403CsrfInvalid() {
 		CookieClient client = new CookieClient(port);
 		client.get("/api/v1/auth/csrf");
 
@@ -74,7 +74,7 @@ class CsrfTest {
 	}
 
 	@Test
-	void header_khac_cookie_tra_403_csrf_invalid() {
+	void headerDifferentFromCookieReturns403CsrfInvalid() {
 		CookieClient client = new CookieClient(port);
 		client.get("/api/v1/auth/csrf");
 
@@ -85,7 +85,7 @@ class CsrfTest {
 	}
 
 	@Test
-	void cookie_mat_giua_chung_tra_403_csrf_invalid_roi_lay_lai_token_thi_qua() {
+	void cookieLostMidwayReturns403CsrfInvalidThenRefetchingTokenPasses() {
 		CookieClient client = new CookieClient(port);
 		client.get("/api/v1/auth/csrf");
 		String oldToken = client.cookie("XSRF-TOKEN");

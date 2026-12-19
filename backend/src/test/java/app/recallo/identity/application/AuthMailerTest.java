@@ -46,7 +46,7 @@ class AuthMailerTest {
 	}
 
 	@Test
-	void email_xac_minh_co_lien_ket_dung_va_tieng_viet() throws Exception {
+	void verificationEmailHasCorrectLinkAndVietnameseText() throws Exception {
 		mailer.sendVerification("ngoc@gmail.com", "Ngọc", "tok123");
 		var msg = recorder.awaitCount(1, ofSeconds(5)).get(0);
 		assertThat(msg.getSubject()).isEqualTo("Xác minh email của bạn — Recallo");
@@ -60,7 +60,7 @@ class AuthMailerTest {
 	}
 
 	@Test
-	void email_dat_lai_mat_khau_co_lien_ket_va_han_1_gio() throws Exception {
+	void passwordResetEmailHasLinkAndOneHourExpiry() throws Exception {
 		mailer.sendPasswordReset("ngoc@gmail.com", "Ngọc", "abc-_xyz");
 		var msg = recorder.awaitCount(1, ofSeconds(5)).get(0);
 		assertThat(msg.getSubject()).isEqualTo("Đặt lại mật khẩu — Recallo");
@@ -71,7 +71,7 @@ class AuthMailerTest {
 	}
 
 	@Test
-	void token_duoc_ma_hoa_url_va_ten_duoc_escape_trong_html() throws Exception {
+	void tokenIsUrlEncodedAndNameIsHtmlEscaped() throws Exception {
 		mailer.sendVerification("a@b.com", "<b>Ngọc</b>", "a+b/c=");
 		var msg = recorder.awaitCount(1, ofSeconds(5)).get(0);
 		assertThat(parts(msg, "text/plain")).contains("token=a%2Bb%2Fc%3D");
@@ -79,7 +79,7 @@ class AuthMailerTest {
 	}
 
 	@Test
-	void trong_transaction_bi_rollback_thi_khong_gui() {
+	void doesNotSendWhenTransactionRollsBack() {
 		tx.execute(s -> {
 			mailer.sendVerification("a@b.com", "A", "t");
 			s.setRollbackOnly();
@@ -89,7 +89,7 @@ class AuthMailerTest {
 	}
 
 	@Test
-	void chi_gui_sau_khi_commit() {
+	void sendsOnlyAfterCommit() {
 		tx.execute(s -> {
 			mailer.sendVerification("a@b.com", "A", "t");
 			assertThat(recorder.awaitCount(1, ofMillis(300))).isEmpty();
@@ -99,7 +99,7 @@ class AuthMailerTest {
 	}
 
 	@Test
-	void loi_smtp_khong_nem_ra_ngoai() {
+	void smtpErrorIsNotThrown() {
 		recorder.failNext();
 		assertThatCode(() -> mailer.sendVerification("a@b.com", "A", "t")).doesNotThrowAnyException();
 		assertThat(recorder.awaitCount(1, ofMillis(500))).isEmpty();
@@ -109,7 +109,7 @@ class AuthMailerTest {
 	}
 
 	@Test
-	void hang_doi_day_thi_khong_nem_ra_ngoai_ca_trong_va_ngoai_transaction() throws Exception {
+	void fullQueueDoesNotThrowInsideOrOutsideTransaction() throws Exception {
 		var executor = AuthMailer.newExecutor(1, 1);
 		var release = new CountDownLatch(1);
 		try {

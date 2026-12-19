@@ -20,7 +20,7 @@ class RateLimiterTest {
 	}
 
 	@Test
-	void cho_phep_den_gioi_han_roi_nem_429() {
+	void allowsUpToLimitThenThrows429() {
 		for (int i = 0; i < 3; i++) {
 			limiter.check("k", threePerMinute());
 		}
@@ -35,7 +35,7 @@ class RateLimiterTest {
 	}
 
 	@Test
-	void khoa_khac_nhau_dem_rieng() {
+	void differentKeysAreCountedSeparately() {
 		for (int i = 0; i < 3; i++) {
 			limiter.check("a", threePerMinute());
 		}
@@ -45,7 +45,7 @@ class RateLimiterTest {
 	}
 
 	@Test
-	void nhieu_gioi_han_cung_luc_ap_dung_gioi_han_chat_nhat() {
+	void multipleLimitsAtOnceApplyStrictest() {
 		Bandwidth onePerMinute = Bandwidth.builder().capacity(1).refillIntervally(1, Duration.ofMinutes(1)).build();
 		Bandwidth fivePerHour = Bandwidth.builder().capacity(5).refillIntervally(5, Duration.ofHours(1)).build();
 
@@ -55,7 +55,7 @@ class RateLimiterTest {
 	}
 
 	@Test
-	void khoa_khong_dung_qua_2_gio_bi_xoa_khoi_bo_nho() {
+	void keysUnusedOver2HoursAreEvictedFromMemory() {
 		AtomicLong nanos = new AtomicLong();
 		var limiter = new RateLimiter(nanos::get, 100);
 		Bandwidth onePerDay = Bandwidth.builder().capacity(1).refillIntervally(1, Duration.ofDays(1)).build();
@@ -70,7 +70,7 @@ class RateLimiterTest {
 	}
 
 	@Test
-	void so_khoa_bi_gioi_han_boi_kich_thuoc_toi_da() {
+	void keyCountIsCappedByMaxSize() {
 		var limiter = new RateLimiter(System::nanoTime, 5);
 		for (int i = 0; i < 50; i++) {
 			limiter.check("key-" + i, threePerMinute());

@@ -16,14 +16,14 @@ class ApplicationTests {
 	JdbcTemplate jdbc;
 
 	@Test
-	void context_khoi_dong_va_flyway_chay() {
+	void contextStartsAndFlywayRuns() {
 		Integer migrations = jdbc.queryForObject(
 				"select count(*) from flyway_schema_history where success", Integer.class);
 		assertThat(migrations).isGreaterThanOrEqualTo(1);
 	}
 
 	@Test
-	void extension_citext_da_bat() {
+	void citextExtensionIsEnabled() {
 		Integer count = jdbc.queryForObject(
 				"select count(*) from pg_extension where extname = 'citext'", Integer.class);
 		assertThat(count).isEqualTo(1);

@@ -41,7 +41,7 @@ class LoginRateLimitTest {
 	}
 
 	@Test
-	void peer_khong_tin_cay_doi_x_forwarded_for_van_bi_429() throws Exception {
+	void untrustedPeerChangingXForwardedForIsStillRateLimitedWith429() throws Exception {
 		for (int i = 0; i < 10; i++) {
 			mvc.perform(login("198.51.100." + i)).andExpect(status().isUnauthorized());
 		}

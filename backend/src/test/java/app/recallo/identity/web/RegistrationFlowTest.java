@@ -119,7 +119,7 @@ class RegistrationFlowTest {
 	}
 
 	@Test
-	void dang_ky_gui_email_xac_minh_chua_dang_nhap() throws Exception {
+	void registerSendsVerificationEmailWithoutLoggingIn() throws Exception {
 		var res = client.post("/api/v1/auth/register", reg("Ngoc.Reg@Gmail.com", "matkhau123", " Ngọc "));
 		assertThat(res.getStatusCode().value()).as(res.getBody()).isEqualTo(201);
 		assertThat(json(res)).containsEntry("email", "ngoc.reg@gmail.com");
@@ -133,7 +133,7 @@ class RegistrationFlowTest {
 	}
 
 	@Test
-	void dang_ky_phat_su_kien_user_registered() {
+	void registerPublishesUserRegisteredEvent() {
 		events.clear();
 		registration.register(new RegisterRequest("event@gmail.com", "matkhau123", "Sự kiện"));
 		var id = users.findByEmail("event@gmail.com").orElseThrow().getId();
@@ -141,7 +141,7 @@ class RegistrationFlowTest {
 	}
 
 	@Test
-	void dang_ky_trung_email_khac_hoa_tra_409() {
+	void registerWithDuplicateEmailIgnoringCaseReturns409() {
 		client.post("/api/v1/auth/register", reg("trung@gmail.com", "matkhau123", "A"));
 		var res = client.post("/api/v1/auth/register", reg(" TRUNG@Gmail.com ", "matkhau123", "B"));
 		assertThat(res.getStatusCode().value()).isEqualTo(409);
@@ -150,7 +150,7 @@ class RegistrationFlowTest {
 
 	@Test
 	@SuppressWarnings("unchecked")
-	void du_lieu_sai_tra_400_kem_loi_tung_truong() {
+	void invalidDataReturns400WithPerFieldErrors() {
 		var res = client.post("/api/v1/auth/register", reg("abc", "123", ""));
 		assertThat(res.getStatusCode().value()).isEqualTo(400);
 		assertThat(json(res)).containsEntry("code", "VALIDATION_FAILED");
@@ -164,7 +164,7 @@ class RegistrationFlowTest {
 	}
 
 	@Test
-	void xac_minh_dang_nhap_luon_va_lan_hai_bao_token_invalid() throws Exception {
+	void verifyLogsInImmediatelyAndSecondUseReportsTokenInvalid() throws Exception {
 		String token = registerAndGetToken("xacminh@gmail.com");
 		var ok = client.post("/api/v1/auth/verify-email", verifyBody(token));
 		assertThat(ok.getStatusCode().value()).as(ok.getBody()).isEqualTo(200);
@@ -182,7 +182,7 @@ class RegistrationFlowTest {
 	}
 
 	@Test
-	void sau_xac_minh_dang_nhap_bang_mat_khau_duoc() throws Exception {
+	void canLoginWithPasswordAfterVerification() throws Exception {
 		String email = "sauxm@gmail.com";
 		String before = client.post("/api/v1/auth/register", reg(email, "matkhau123", "Ngọc")).getBody();
 		assertThat(before).isNotNull();
@@ -197,7 +197,7 @@ class RegistrationFlowTest {
 	}
 
 	@Test
-	void gui_lai_luon_202_ke_ca_email_khong_ton_tai_va_khong_gui_mail() throws Exception {
+	void resendAlways202EvenForUnknownEmailAndSendsNoMail() throws Exception {
 		ResponseEntity<String> res = client.post("/api/v1/auth/verify-email/resend",
 				"{\"email\":\"khongco-resend@gmail.com\"}");
 		assertThat(res.getStatusCode().value()).isEqualTo(202);
@@ -220,7 +220,7 @@ class RegistrationFlowTest {
 	}
 
 	@Test
-	void gui_lai_lan_hai_trong_mot_phut_tra_429() throws Exception {
+	void secondResendWithinOneMinuteReturns429() throws Exception {
 		registerAndGetToken("resend2@gmail.com");
 		var first = client.post("/api/v1/auth/verify-email/resend", "{\"email\":\"resend2@gmail.com\"}");
 		assertThat(first.getStatusCode().value()).isEqualTo(202);
@@ -235,7 +235,7 @@ class RegistrationFlowTest {
 	}
 
 	@Test
-	void gui_lai_qua_20_lan_mot_ip_voi_email_khac_nhau_tra_429() {
+	void resendOver20TimesFromOneIpWithDifferentEmailsReturns429() {
 		client.header("X-Forwarded-For", "192.0.2.87");
 		for (int i = 0; i < 20; i++) {
 			assertThat(client.post("/api/v1/auth/verify-email/resend", "{\"email\":\"ipresend" + i + "@gmail.com\"}")
@@ -248,7 +248,7 @@ class RegistrationFlowTest {
 	}
 
 	@Test
-	void gui_lai_lam_token_cu_het_hieu_luc() throws Exception {
+	void resendInvalidatesOldToken() throws Exception {
 		String oldToken = registerAndGetToken("resend3@gmail.com");
 		client.post("/api/v1/auth/verify-email/resend", "{\"email\":\"resend3@gmail.com\"}");
 		String newToken = tokenOf(linkIn(mailTo("resend3@gmail.com", 2)));
@@ -261,7 +261,7 @@ class RegistrationFlowTest {
 	}
 
 	@Test
-	void mat_khau_qua_72_byte_tra_400_con_dung_72_thi_chap_nhan() {
+	void passwordOver72BytesReturns400AndExactly72IsAccepted() {
 		var res = client.post("/api/v1/auth/register", reg("dai1@gmail.com", "a".repeat(73), "A"));
 		assertThat(res.getStatusCode().value()).as(res.getBody()).isEqualTo(400);
 		assertThat(json(res)).containsEntry("code", "VALIDATION_FAILED");

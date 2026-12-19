@@ -101,7 +101,7 @@ class TokenServiceTest {
 	}
 
 	@Test
-	void token_dung_mot_lan() {
+	void tokenIsSingleUse() {
 		var t = tokens.issue(uid, VERIFY_EMAIL);
 
 		assertThat(tokens.consume(t, VERIFY_EMAIL)).isEqualTo(uid);
@@ -110,7 +110,7 @@ class TokenServiceTest {
 	}
 
 	@Test
-	void token_la_base64url_32_byte_khong_padding() {
+	void tokenIsBase64UrlOf32BytesWithoutPadding() {
 		var t = tokens.issue(uid, VERIFY_EMAIL);
 
 		assertThat(t).doesNotContain("=", "+", "/");
@@ -118,7 +118,7 @@ class TokenServiceTest {
 	}
 
 	@Test
-	void xac_minh_het_han_sau_24_gio() {
+	void verificationExpiresAfter24Hours() {
 		var ok = tokens.issue(uid, VERIFY_EMAIL);
 		clock.advance(Duration.ofHours(23).plusMinutes(59));
 		assertThat(tokens.consume(ok, VERIFY_EMAIL)).isEqualTo(uid);
@@ -131,7 +131,7 @@ class TokenServiceTest {
 	}
 
 	@Test
-	void dung_luc_het_han_la_het_han_va_truoc_1_giay_con_hieu_luc() {
+	void exactlyAtExpiryIsExpiredAndOneSecondBeforeIsValid() {
 		var t = tokens.issue(uid, VERIFY_EMAIL);
 		clock.advance(Duration.ofHours(24).minusSeconds(1));
 		assertThat(tokens.consume(t, VERIFY_EMAIL)).isEqualTo(uid);
@@ -144,7 +144,7 @@ class TokenServiceTest {
 	}
 
 	@Test
-	void dat_lai_mat_khau_het_han_sau_1_gio() {
+	void passwordResetExpiresAfter1Hour() {
 		var ok = tokens.issue(uid, RESET_PASSWORD);
 		clock.advance(Duration.ofMinutes(59));
 		assertThat(tokens.consume(ok, RESET_PASSWORD)).isEqualTo(uid);
@@ -157,7 +157,7 @@ class TokenServiceTest {
 	}
 
 	@Test
-	void sai_muc_dich_bi_tu_choi() {
+	void wrongPurposeIsRejected() {
 		var t = tokens.issue(uid, VERIFY_EMAIL);
 
 		assertThatThrownBy(() -> tokens.consume(t, RESET_PASSWORD))
@@ -167,7 +167,7 @@ class TokenServiceTest {
 	}
 
 	@Test
-	void phat_token_moi_vo_hieu_token_cu() {
+	void issuingNewTokenInvalidatesOldOne() {
 		var old = tokens.issue(uid, RESET_PASSWORD);
 		var fresh = tokens.issue(uid, RESET_PASSWORD);
 
@@ -177,7 +177,7 @@ class TokenServiceTest {
 	}
 
 	@Test
-	void phat_token_khong_anh_huong_muc_dich_khac() {
+	void issuingTokenDoesNotAffectOtherPurposes() {
 		var verify = tokens.issue(uid, VERIFY_EMAIL);
 		tokens.issue(uid, RESET_PASSWORD);
 
@@ -185,7 +185,7 @@ class TokenServiceTest {
 	}
 
 	@Test
-	void db_khong_luu_token_goc() {
+	void dbDoesNotStoreRawToken() {
 		var t = tokens.issue(uid, VERIFY_EMAIL);
 
 		byte[] stored = jdbc.queryForObject("select token_hash from auth_tokens where user_id = ?", byte[].class, uid);
@@ -194,7 +194,7 @@ class TokenServiceTest {
 	}
 
 	@Test
-	void chuoi_rac_hoac_rong_bao_token_invalid() {
+	void garbageOrEmptyStringReportsTokenInvalid() {
 		for (String bad : new String[] { "", "abc", "   ", "!!!@@@", null }) {
 			assertThatThrownBy(() -> tokens.consume(bad, VERIFY_EMAIL))
 					.as(String.valueOf(bad)).hasFieldOrPropertyWithValue("code", "TOKEN_INVALID");
@@ -202,7 +202,7 @@ class TokenServiceTest {
 	}
 
 	@Test
-	void hai_luong_dong_thoi_chi_mot_luong_dung_duoc_token() throws Exception {
+	void twoConcurrentThreadsOnlyOneCanUseToken() throws Exception {
 		var t = tokens.issue(uid, RESET_PASSWORD);
 		var start = new CountDownLatch(1);
 		var pool = Executors.newFixedThreadPool(2);
