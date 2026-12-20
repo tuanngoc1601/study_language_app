@@ -6,6 +6,7 @@ import { DecksPage } from '@/features/decks/DecksPage'
 import { BulkImportPage } from '@/features/decks/BulkImportPage'
 import { HistoryPage } from '@/features/history/HistoryPage'
 import { OverviewPage } from '@/features/overview/OverviewPage'
+import { PracticeSessionPage } from '@/features/practice/PracticeSessionPage'
 import { PracticeSetupPage } from '@/features/practice/PracticeSetupPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { AppShell } from './layout/AppShell'
@@ -33,6 +34,15 @@ export const routes: RouteObject[] = [
       </RequireAuth>
     ),
     children: appRoutes,
+  },
+  // Chế độ tập trung: ngoài AppShell (không thanh điều hướng).
+  {
+    path: '/practice/:sessionId',
+    element: (
+      <RequireAuth>
+        <PracticeSessionPage />
+      </RequireAuth>
+    ),
   },
 ]
 
