@@ -163,7 +163,7 @@ it('dừng phiên sau khi xác nhận', async () => {
   expect(within(dialog).getByText('Điểm được tính trên các câu bạn đã trả lời.')).toBeInTheDocument()
   await user.click(within(dialog).getByRole('button', { name: 'Dừng' }))
   await waitFor(() => expect(calls.finish).toBe(1))
-  expect(await screen.findByText('Đã kết thúc')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Kết quả' })).toBeInTheDocument()
 })
 
 it('báo không tìm thấy phiên', async () => {

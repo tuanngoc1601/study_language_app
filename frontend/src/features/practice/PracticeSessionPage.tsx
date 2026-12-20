@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api/errors'
 import { useAccept, useAnswer, useFinish, useNext, useSession } from './api'
 import { QuestionView } from './QuestionView'
+import { ResultView } from './ResultView'
 
 export function PracticeSessionPage() {
   const { sessionId = '' } = useParams()
@@ -56,7 +57,7 @@ export function PracticeSessionPage() {
   }
 
   const state = session.data
-  if (state.status === 'finished' || !state.current) return <p>Đã kết thúc</p>
+  if (state.status === 'finished' || !state.current) return <ResultView session={state} />
 
   const done = state.doneCount ?? 0
   const total = state.questionCount ?? 0
