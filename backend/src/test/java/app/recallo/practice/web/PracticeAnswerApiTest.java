@@ -3,7 +3,9 @@ package app.recallo.practice.web;
 import static app.recallo.identity.IdentityTestSupport.as;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -408,6 +410,50 @@ class PracticeAnswerApiTest {
 		next(other, id).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SESSION_NOT_FOUND"));
 		finish(other, id).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SESSION_NOT_FOUND"));
 		assertThatThrownBy(() -> practice.finish(other.id(), UUID.fromString(id))).isInstanceOf(ApiException.class);
+	}
+
+	@Test
+	void deletedEntryIsStillGradedFromSnapshot() throws Exception {
+		AuthUser user = newUser();
+		Deck deck = newDeck(user);
+		Entry apple = newEntry(user, deck, "apple", "quả táo");
+		String s = start(user, deck);
+		String id = sessionId(s);
+		mvc.perform(delete("/api/v1/entries/" + apple.getId()).with(as(user))).andExpect(status().isNoContent());
+		answer(user, id, questionId(s), "apple").andExpect(status().isOk())
+			.andExpect(jsonPath("$.feedback.grade").value("correct"));
+		next(user, id).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("finished"))
+			.andExpect(jsonPath("$.score").value(100));
+		assertThat(entries.findById(apple.getId())).isEmpty();
+	}
+
+	@Test
+	void deletedEntryCanBeAcceptedWithoutError() throws Exception {
+		AuthUser user = newUser();
+		Deck deck = newDeck(user);
+		Entry apple = newEntry(user, deck, "apple", "quả táo");
+		String s = start(user, deck);
+		String id = sessionId(s);
+		mvc.perform(delete("/api/v1/entries/" + apple.getId()).with(as(user))).andExpect(status().isNoContent());
+		answer(user, id, questionId(s), "pear").andExpect(status().isOk())
+			.andExpect(jsonPath("$.feedback.grade").value("wrong"));
+		accept(user, id, questionId(s)).andExpect(status().isOk());
+		next(user, id).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("finished"));
+	}
+
+	@Test
+	void editedEntryDoesNotChangeQuestion() throws Exception {
+		AuthUser user = newUser();
+		Deck deck = newDeck(user);
+		Entry apple = newEntry(user, deck, "apple", "quả táo");
+		String s = start(user, deck);
+		String id = sessionId(s);
+		mvc.perform(patch("/api/v1/entries/" + apple.getId()).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"en\":[\"pear\"]}")
+			.with(as(user))).andExpect(status().isOk());
+		answer(user, id, questionId(s), "apple").andExpect(status().isOk())
+			.andExpect(jsonPath("$.feedback.grade").value("correct"))
+			.andExpect(jsonPath("$.feedback.answers[0]").value("apple"));
 	}
 
 	@Test

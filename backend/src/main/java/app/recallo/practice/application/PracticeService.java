@@ -229,6 +229,25 @@ public class PracticeService {
 		return toState(session, all);
 	}
 
+	/**
+	 * Đóng phiên bỏ dở (job nền): khóa hàng, kiểm tra lại trạng thái / thời điểm bắt đầu rồi kết thúc.
+	 * Trả true nếu phiên được đóng.
+	 */
+	@Transactional
+	public boolean closeIfStale(UUID sessionId, Instant cutoff) {
+		PracticeSession session = sessions.lockById(sessionId).orElse(null);
+		if (session == null || session.isFinished() || !session.getStartedAt().isBefore(cutoff)) {
+			return false;
+		}
+		finishLocked(session);
+		return true;
+	}
+
+	/** Kết thúc phiên đang giữ khóa, tự nạp câu hỏi. */
+	void finishLocked(PracticeSession session) {
+		finishLocked(session, questions.findBySessionIdOrderByPosition(session.getId()));
+	}
+
 	/** Kết thúc phiên đang giữ khóa: điểm chỉ tính các câu đã trả lời. */
 	private void finishLocked(PracticeSession session, List<PracticeQuestion> all) {
 		List<Grade> firstGrades = all.stream().map(PracticeQuestion::getFirstGrade).filter(g -> g != null).toList();

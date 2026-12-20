@@ -72,7 +72,8 @@ Các tên dưới đây là cam kết: giai đoạn sau dùng đúng tên / ki�
   tạo ở 04, `Scope` ở 05, đều trong `app.recallo.shared`). Bảng `entries` đã có sẵn cột `correct_count` / `wrong_count`.
 - `app.recallo.vocabulary.VocabularyApi` (bean công khai cho module `practice`, tạo ở kế hoạch 05):
   - `List<PracticeEntry> findForPractice(UUID userId, Set<UUID> deckIds, Scope scope, ZoneId zone, Instant now)`
-  - `Optional<PracticeEntry> findEntry(UUID userId, UUID entryId)`
+  - `List<PracticeEntry> findByIds(UUID userId, Collection<UUID> entryIds)` (dùng cho "Luyện lại câu sai")
+  - `long countForPractice(UUID userId, Set<UUID> deckIds, Scope scope, ZoneId zone, Instant now)`
   - `void recordFirstGrade(UUID userId, UUID entryId, Grade grade)` — đúng: correct+1, sai: wrong+1, gần đúng: không đổi
   - `void acceptAnswer(UUID userId, UUID entryId, Lang lang, String typed, Optional<Grade> previousFirstGrade)`
   - `record PracticeEntry(UUID id, List<String> en, List<String> vi)`
@@ -96,6 +97,8 @@ Các tên dưới đây là cam kết: giai đoạn sau dùng đúng tên / ki�
   Ba case `session.test.ts` (xáo trộn, giới hạn số câu, phạm vi) chuyển ở kế hoạch 05.
 
 ### 05 → 06
+- **Làm ở kế hoạch 06** (kế hoạch 05 không tạo): `PracticeApi`, `PracticeSessionFinished` và `GET /practice-sessions?page=`.
+  Lịch sử phải ẩn phiên có `answered_count = 0` (phiên dừng khi chưa trả lời câu nào vẫn được lưu).
 - `app.recallo.practice.PracticeApi`:
   - `Page<SessionSummary> listFinished(UUID userId, Pageable page)`
   - `Optional<SessionDetail> findDetail(UUID userId, UUID sessionId)`

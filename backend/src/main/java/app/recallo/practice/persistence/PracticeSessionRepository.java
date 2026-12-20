@@ -23,6 +23,11 @@ public interface PracticeSessionRepository extends JpaRepository<PracticeSession
 	@Query("select s from PracticeSession s where s.id = :id and s.userId = :userId")
 	Optional<PracticeSession> lockOwned(@Param("id") UUID id, @Param("userId") UUID userId);
 
+	/** Khóa hàng phiên theo id (job nền, không gắn người dùng). */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select s from PracticeSession s where s.id = :id")
+	Optional<PracticeSession> lockById(@Param("id") UUID id);
+
 	List<PracticeSession> findByStatusAndStartedAtBefore(SessionStatus status, Instant before);
 
 }
