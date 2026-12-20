@@ -703,10 +703,152 @@
         },
         "tags" : [ "practice-controller" ]
       }
+    },
+    "/api/v1/practice-sessions/{id}/finish" : {
+      "post" : {
+        "operationId" : "finishPracticeSession",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "practice-controller" ]
+      }
+    },
+    "/api/v1/practice-sessions/{id}/next" : {
+      "post" : {
+        "operationId" : "nextPracticeQuestion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "practice-controller" ]
+      }
+    },
+    "/api/v1/practice-sessions/{id}/questions/{qid}/accept" : {
+      "post" : {
+        "operationId" : "acceptPracticeAnswer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "qid",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "practice-controller" ]
+      }
+    },
+    "/api/v1/practice-sessions/{id}/questions/{qid}/answers" : {
+      "post" : {
+        "operationId" : "answerPracticeQuestion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "qid",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnswerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "practice-controller" ]
+      }
     }
   },
   "components" : {
     "schemas" : {
+      "AnswerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "typed" : {
+            "type" : "string"
+          }
+        }
+      },
       "BulkEntryRequest" : {
         "type" : "object",
         "properties" : {

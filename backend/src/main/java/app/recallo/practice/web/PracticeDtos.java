@@ -14,6 +14,9 @@ public final class PracticeDtos {
 			String timeZone, UUID sourceSessionId) {
 	}
 
+	public record AnswerRequest(String typed) {
+	}
+
 	public record CandidateCount(long count) {
 	}
 

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import app.recallo.identity.AuthUser;
 import app.recallo.practice.application.PracticeService;
+import app.recallo.practice.web.PracticeDtos.AnswerRequest;
 import app.recallo.practice.web.PracticeDtos.CandidateCount;
 import app.recallo.practice.web.PracticeDtos.CreateSessionRequest;
 import app.recallo.practice.web.PracticeDtos.SessionState;
@@ -48,6 +49,31 @@ class PracticeController {
 	@Operation(operationId = "getPracticeSession")
 	SessionState get(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id) {
 		return practice.get(user.id(), id);
+	}
+
+	@PostMapping("/api/v1/practice-sessions/{id}/questions/{qid}/answers")
+	@Operation(operationId = "answerPracticeQuestion")
+	SessionState answer(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id, @PathVariable UUID qid,
+			@RequestBody AnswerRequest request) {
+		return practice.answer(user.id(), id, qid, request.typed());
+	}
+
+	@PostMapping("/api/v1/practice-sessions/{id}/questions/{qid}/accept")
+	@Operation(operationId = "acceptPracticeAnswer")
+	SessionState accept(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id, @PathVariable UUID qid) {
+		return practice.accept(user.id(), id, qid);
+	}
+
+	@PostMapping("/api/v1/practice-sessions/{id}/next")
+	@Operation(operationId = "nextPracticeQuestion")
+	SessionState next(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id) {
+		return practice.next(user.id(), id);
+	}
+
+	@PostMapping("/api/v1/practice-sessions/{id}/finish")
+	@Operation(operationId = "finishPracticeSession")
+	SessionState finish(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id) {
+		return practice.finish(user.id(), id);
 	}
 
 }
