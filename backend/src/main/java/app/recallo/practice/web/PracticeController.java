@@ -1,0 +1,53 @@
+package app.recallo.practice.web;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import app.recallo.identity.AuthUser;
+import app.recallo.practice.application.PracticeService;
+import app.recallo.practice.web.PracticeDtos.CandidateCount;
+import app.recallo.practice.web.PracticeDtos.CreateSessionRequest;
+import app.recallo.practice.web.PracticeDtos.SessionState;
+import io.swagger.v3.oas.annotations.Operation;
+
+@RestController
+class PracticeController {
+
+	private final PracticeService practice;
+
+	PracticeController(PracticeService practice) {
+		this.practice = practice;
+	}
+
+	@PostMapping("/api/v1/practice-sessions")
+	@ResponseStatus(HttpStatus.CREATED)
+	@Operation(operationId = "createPracticeSession")
+	SessionState create(@AuthenticationPrincipal AuthUser user, @RequestBody CreateSessionRequest request) {
+		return practice.create(user.id(), request);
+	}
+
+	@GetMapping("/api/v1/practice-sessions/candidates")
+	@Operation(operationId = "countPracticeCandidates")
+	CandidateCount candidates(@AuthenticationPrincipal AuthUser user,
+			@RequestParam(required = false) List<UUID> deckIds, @RequestParam(required = false) String scope,
+			@RequestParam(required = false) String timeZone) {
+		return new CandidateCount(practice.countCandidates(user.id(), deckIds, scope, timeZone));
+	}
+
+	@GetMapping("/api/v1/practice-sessions/{id}")
+	@Operation(operationId = "getPracticeSession")
+	SessionState get(@AuthenticationPrincipal AuthUser user, @PathVariable UUID id) {
+		return practice.get(user.id(), id);
+	}
+
+}
