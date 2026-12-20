@@ -395,7 +395,7 @@ public class PracticeService {
 
 	static DiffView toDiffView(Diff diff) {
 		return new DiffView(diff.typed().stream().map(PracticeService::toPart).toList(),
-				diff.answer().stream().map(PracticeService::toPart).toList());
+				diff.answer().stream().map(PracticeService::toPart).toList(), diff.answerIndex());
 	}
 
 	private static DiffPartView toPart(DiffPart part) {

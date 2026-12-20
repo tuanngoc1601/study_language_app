@@ -20,12 +20,13 @@ export function FeedbackCard({ feedback, busy, onAccept, onNext }: Props) {
 
   const answers = feedback.answers ?? []
   const diffAnswer = feedback.grade === 'near' ? feedback.diff?.answer : undefined
-  // Diff được dựng theo đáp án gần nhất, chưa chắc là đáp án đầu tiên.
+  // Diff dựng theo đáp án gần nhất (chữ đã chuẩn hóa); chỉ số cho biết đó là đáp án gốc nào.
+  const shownIndex = diffAnswer ? (feedback.diff?.answerIndex ?? 0) : 0
   const shown = diffAnswer ? diffAnswer.map((part) => part.text ?? '').join('') : (answers[0] ?? '')
-  const others = answers.filter((answer) => answer !== shown)
+  const others = answers.filter((_, index) => index !== shownIndex)
 
   return (
-    <section aria-live="polite" className="space-y-3 rounded-lg border border-border bg-card p-4">
+    <section className="space-y-3 rounded-lg border border-border bg-card p-4">
       <GradeBadge grade={feedback.grade} />
       <p>Bạn gõ: {feedback.typed}</p>
       <p>

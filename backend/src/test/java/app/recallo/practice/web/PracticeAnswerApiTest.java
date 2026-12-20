@@ -202,6 +202,18 @@ class PracticeAnswerApiTest {
 	}
 
 	@Test
+	void nearFeedbackReportsClosestRawAnswerIndex() throws Exception {
+		AuthUser user = newUser();
+		Deck deck = newDeck(user);
+		entries.saveAndFlush(Entry.create(user.id(), deck.getId(), List.of("Joyful", "I'm Happy"), List.of("vui vẻ"), "",
+				Instant.now()));
+		String s = start(user, deck);
+		answer(user, sessionId(s), questionId(s), "I'm hapy").andExpect(status().isOk())
+			.andExpect(jsonPath("$.feedback.grade").value("near"))
+			.andExpect(jsonPath("$.feedback.diff.answerIndex").value(1));
+	}
+
+	@Test
 	void feedbackSurvivesReload() throws Exception {
 		AuthUser user = newUser();
 		Deck deck = newDeck(user);

@@ -48,8 +48,10 @@ public final class Grader {
 		int bestDistance = Integer.MAX_VALUE;
 		String bestInput = null;
 		String bestAnswer = null;
+		int bestIndex = 0;
 
-		for (String raw : answers) {
+		for (int index = 0; index < answers.size(); index++) {
+			String raw = answers.get(index);
 			String answer = Text.normalize(raw);
 			if (answer.isEmpty()) {
 				continue;
@@ -77,10 +79,11 @@ public final class Grader {
 						bestDistance = distance;
 						bestInput = inputForm;
 						bestAnswer = answerForm;
+						bestIndex = index;
 					}
 				}
 			}
 		}
-		return bestInput == null ? GradeResult.wrong() : GradeResult.near(CharDiff.diff(bestInput, bestAnswer));
+		return bestInput == null ? GradeResult.wrong() : GradeResult.near(CharDiff.diff(bestInput, bestAnswer).withAnswerIndex(bestIndex));
 	}
 }

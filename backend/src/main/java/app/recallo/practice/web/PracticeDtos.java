@@ -26,8 +26,11 @@ public final class PracticeDtos {
 	public record DiffPartView(String text, boolean changed) {
 	}
 
-	/** {@code typed} / {@code answer}: các đoạn của câu đã gõ và của đáp án gần nhất. */
-	public record DiffView(List<DiffPartView> typed, List<DiffPartView> answer) {
+	/**
+	 * {@code typed} / {@code answer}: các đoạn của câu đã gõ và của đáp án gần nhất (đã chuẩn hóa);
+	 * {@code answerIndex}: vị trí đáp án gốc đó trong {@code answers} của phản hồi.
+	 */
+	public record DiffView(List<DiffPartView> typed, List<DiffPartView> answer, int answerIndex) {
 	}
 
 	/** {@code diff} chỉ có khi gần đúng. */

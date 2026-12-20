@@ -235,8 +235,29 @@ it('focus quay lại "Câu tiếp" sau "Tính là đúng"', async () => {
 it('đáp án khác không lặp lại đáp án đang hiện trong diff', async () => {
   state = {
     ...state,
-    feedback: { ...nearFeedback, answers: ['an apple', 'apple', 'fruit'] },
+    feedback: { ...nearFeedback, answers: ['an apple', 'apple', 'fruit'], diff: { ...nearFeedback.diff, answerIndex: 1 } },
   }
   renderPage()
   expect(await screen.findByText(/Đáp án khác/)).toHaveTextContent('Đáp án khác: an apple, fruit')
+})
+
+it('đáp án khác lọc theo chỉ số, không so chữ đã chuẩn hóa', async () => {
+  state = {
+    ...state,
+    feedback: { ...nearFeedback, answers: ['Apple', 'fruit'], diff: { ...nearFeedback.diff, answerIndex: 0 } },
+  }
+  renderPage()
+  expect(await screen.findByText(/Đáp án khác/)).toHaveTextContent(/^Đáp án khác: fruit$/)
+})
+
+it('vùng thông báo có sẵn từ đầu và đọc kết quả khi có phản hồi', async () => {
+  const user = userEvent.setup()
+  renderPage()
+  const status = await screen.findByRole('status')
+  expect(status).toHaveTextContent('')
+  state = { ...state, feedback: nearFeedback }
+  await user.type(screen.getByLabelText('Câu trả lời'), 'aple')
+  await user.click(screen.getByRole('button', { name: 'Kiểm tra' }))
+  await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Gần đúng'))
+  expect(screen.getByRole('status')).toHaveTextContent('Đáp án: apple')
 })

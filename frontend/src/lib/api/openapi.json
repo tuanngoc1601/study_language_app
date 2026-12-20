@@ -1020,6 +1020,10 @@
               "$ref" : "#/components/schemas/DiffPartView"
             }
           },
+          "answerIndex" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "typed" : {
             "type" : "array",
             "items" : {

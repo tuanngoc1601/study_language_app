@@ -453,6 +453,8 @@ export interface components {
         };
         DiffView: {
             answer?: components["schemas"]["DiffPartView"][];
+            /** Format: int32 */
+            answerIndex?: number;
             typed?: components["schemas"]["DiffPartView"][];
         };
         DuplicateRequest: {

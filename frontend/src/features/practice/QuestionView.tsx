@@ -5,6 +5,8 @@ import { Label } from '@/components/ui/label'
 import type { SessionState } from './api'
 import { FeedbackCard } from './FeedbackCard'
 
+const GRADE_LABELS: Record<string, string> = { correct: 'Đúng', near: 'Gần đúng', wrong: 'Sai' }
+
 const DIRECTION_LABELS: Record<string, string> = { 'vi-en': 'Việt → Anh', 'en-vi': 'Anh → Việt' }
 
 interface Props {
@@ -32,8 +34,16 @@ export function QuestionView({ session, busy, onAnswer, onAccept, onNext }: Prop
     if (!busy) guard.current = false
   }, [busy])
 
+  // Vùng thông báo luôn có mặt từ đầu để trình đọc màn hình đọc nội dung mới khi phản hồi xuất hiện.
+  const announcement = feedback
+    ? `${GRADE_LABELS[feedback.grade ?? ''] ?? ''}. Đáp án: ${(feedback.answers ?? []).join(', ')}`
+    : ''
+
   return (
     <div className="space-y-4">
+      <div role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </div>
       <p className="text-sm text-muted-foreground">
         {DIRECTION_LABELS[question.direction ?? ''] ?? question.direction}
       </p>
