@@ -23,7 +23,7 @@ export function QuestionView({ session, busy, onAnswer, onAccept, onNext }: Prop
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (busy || guard.current || feedback || typed.trim() === '') return
+    if (busy || guard.current || feedback) return
     guard.current = true
     onAnswer(typed)
   }
@@ -52,7 +52,8 @@ export function QuestionView({ session, busy, onAnswer, onAccept, onNext }: Prop
           autoCorrect="off"
           spellCheck={false}
           autoComplete="off"
-          className="h-11 text-base"
+          maxLength={200}
+          className="h-11 text-base md:text-base"
         />
         {!feedback && (
           <Button type="submit" className="h-11" disabled={busy}>

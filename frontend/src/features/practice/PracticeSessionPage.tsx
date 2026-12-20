@@ -25,6 +25,14 @@ export function PracticeSessionPage() {
   const next = useNext(sessionId)
   const finish = useFinish(sessionId)
   const [confirmStop, setConfirmStop] = useState(false)
+  const hasFeedback = !!session.data?.feedback
+  // Tăng khi phản hồi biến mất (sang câu tiếp) để ô nhập được dựng lại kể cả khi hỏi lại đúng câu cũ.
+  const [round, setRound] = useState(0)
+  const [hadFeedback, setHadFeedback] = useState(false)
+  if (hadFeedback !== hasFeedback) {
+    setHadFeedback(hasFeedback)
+    if (hadFeedback) setRound((value) => value + 1)
+  }
   const busy = answer.isPending || accept.isPending || next.isPending || finish.isPending
 
   function onError(error: Error) {
@@ -66,7 +74,7 @@ export function PracticeSessionPage() {
         </span>
       </header>
       <QuestionView
-        key={state.current.id}
+        key={`${state.current.id}:${round}`}
         session={state}
         busy={busy}
         onAnswer={(typed) => answer.mutate({ questionId: state.current!.id!, typed }, { onError })}

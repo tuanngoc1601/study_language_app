@@ -179,3 +179,64 @@ it('báo không tìm thấy phiên', async () => {
   expect(await screen.findByText('Không tìm thấy phiên luyện tập')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Về trang luyện tập' })).toHaveAttribute('href', '/practice')
 })
+
+it('gửi câu trả lời rỗng và hiện Sai', async () => {
+  const user = userEvent.setup()
+  server.use(
+    http.post('*/api/v1/practice-sessions/s1/questions/q1/answers', async ({ request }) => {
+      calls.answer.push(await request.json())
+      state = { ...state, feedback: { ...nearFeedback, grade: 'wrong', typed: '', diff: undefined } }
+      return HttpResponse.json(state)
+    }),
+  )
+  renderPage()
+  await screen.findByLabelText('Câu trả lời')
+  await user.click(screen.getByRole('button', { name: 'Kiểm tra' }))
+  expect(await screen.findByText('Sai')).toBeInTheDocument()
+  expect(calls.answer).toEqual([{ typed: '' }])
+})
+
+it('giới hạn 200 ký tự và cỡ chữ 16px trên mọi màn hình', async () => {
+  renderPage()
+  const input = await screen.findByLabelText('Câu trả lời')
+  expect(input).toHaveAttribute('maxlength', '200')
+  expect(input).toHaveClass('text-base', 'md:text-base')
+})
+
+it('xóa ô nhập và focus lại khi câu tiếp là cùng câu hỏi', async () => {
+  const user = userEvent.setup()
+  server.use(
+    http.post('*/api/v1/practice-sessions/s1/next', () => {
+      calls.next++
+      state = { ...state, current: q1, feedback: undefined }
+      return HttpResponse.json(state)
+    }),
+  )
+  renderPage()
+  await user.type(await screen.findByLabelText('Câu trả lời'), 'aple{Enter}')
+  await screen.findByText('Gần đúng')
+  await user.keyboard('{Enter}')
+  await waitFor(() => expect(screen.queryByText('Gần đúng')).not.toBeInTheDocument())
+  const input = screen.getByLabelText('Câu trả lời')
+  expect(input).toHaveValue('')
+  expect(input).toBeEnabled()
+  await waitFor(() => expect(input).toHaveFocus())
+})
+
+it('focus quay lại "Câu tiếp" sau "Tính là đúng"', async () => {
+  const user = userEvent.setup()
+  state = { ...state, feedback: nearFeedback }
+  renderPage()
+  await user.click(await screen.findByRole('button', { name: 'Tính là đúng' }))
+  await screen.findByText('Đúng')
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Câu tiếp' })).toHaveFocus())
+})
+
+it('đáp án khác không lặp lại đáp án đang hiện trong diff', async () => {
+  state = {
+    ...state,
+    feedback: { ...nearFeedback, answers: ['an apple', 'apple', 'fruit'] },
+  }
+  renderPage()
+  expect(await screen.findByText(/Đáp án khác/)).toHaveTextContent('Đáp án khác: an apple, fruit')
+})

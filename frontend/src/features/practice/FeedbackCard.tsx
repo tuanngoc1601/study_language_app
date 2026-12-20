@@ -13,20 +13,23 @@ interface Props {
 
 export function FeedbackCard({ feedback, busy, onAccept, onNext }: Props) {
   const nextRef = useRef<HTMLButtonElement>(null)
+  // Focus "Câu tiếp" khi hiện phản hồi và mỗi khi request xong (nút vừa được bật lại).
   useEffect(() => {
-    nextRef.current?.focus()
-  }, [])
+    if (!busy) nextRef.current?.focus()
+  }, [busy])
 
   const answers = feedback.answers ?? []
-  const near = feedback.grade === 'near' && feedback.diff?.answer
-  const others = near ? answers.filter((_, index) => index > 0) : answers.slice(1)
+  const diffAnswer = feedback.grade === 'near' ? feedback.diff?.answer : undefined
+  // Diff được dựng theo đáp án gần nhất, chưa chắc là đáp án đầu tiên.
+  const shown = diffAnswer ? diffAnswer.map((part) => part.text ?? '').join('') : (answers[0] ?? '')
+  const others = answers.filter((answer) => answer !== shown)
 
   return (
     <section aria-live="polite" className="space-y-3 rounded-lg border border-border bg-card p-4">
       <GradeBadge grade={feedback.grade} />
       <p>Bạn gõ: {feedback.typed}</p>
       <p>
-        Đáp án: {near ? <DiffText parts={feedback.diff!.answer!} /> : (answers[0] ?? '')}
+        Đáp án: {diffAnswer ? <DiffText parts={diffAnswer} /> : shown}
       </p>
       {others.length > 0 && <p className="text-muted-foreground">Đáp án khác: {others.join(', ')}</p>}
       <div className="flex flex-wrap gap-2 pt-1">
