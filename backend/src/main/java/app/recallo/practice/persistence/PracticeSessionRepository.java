@@ -37,6 +37,11 @@ public interface PracticeSessionRepository extends JpaRepository<PracticeSession
 					+ "and s.status = app.recallo.practice.domain.SessionStatus.FINISHED and s.answeredCount > 0")
 	Page<PracticeSession> findCounted(@Param("userId") UUID userId, Pageable pageable);
 
+	/** Thời điểm bắt đầu của mọi phiên được tính (để suy ra ngày học theo múi giờ người dùng). */
+	@Query("select s.startedAt from PracticeSession s where s.userId = :userId "
+			+ "and s.status = app.recallo.practice.domain.SessionStatus.FINISHED and s.answeredCount > 0")
+	List<Instant> findCountedStartedAt(@Param("userId") UUID userId);
+
 	List<PracticeSession> findByStatusAndStartedAtBefore(SessionStatus status, Instant before);
 
 }

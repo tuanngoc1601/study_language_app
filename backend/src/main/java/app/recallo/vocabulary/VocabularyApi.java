@@ -21,10 +21,17 @@ public interface VocabularyApi {
 	record PracticeEntry(UUID id, List<String> en, List<String> vi) {
 	}
 
+	/** Số từ của người dùng: tổng và "từ hay sai" (wrong &gt;= 1 và wrong &gt;= correct). */
+	record EntryCounts(long total, long hard) {
+	}
+
 	/** Từ của {@code userId} trong các bộ của {@code userId}, theo phạm vi; thứ tự không cam kết. */
 	List<PracticeEntry> findForPractice(UUID userId, Set<UUID> deckIds, Scope scope, ZoneId zone, Instant now);
 
 	long countForPractice(UUID userId, Set<UUID> deckIds, Scope scope, ZoneId zone, Instant now);
+
+	/** Đếm từ của người dùng trong một truy vấn; không có từ thì {@code (0, 0)}. */
+	EntryCounts countEntries(UUID userId);
 
 	/** Bỏ qua id không có hoặc của người khác. */
 	List<PracticeEntry> findByIds(UUID userId, Collection<UUID> entryIds);

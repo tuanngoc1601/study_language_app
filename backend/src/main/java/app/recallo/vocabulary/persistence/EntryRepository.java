@@ -10,6 +10,8 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
+import app.recallo.vocabulary.VocabularyApi;
+
 import app.recallo.vocabulary.domain.Entry;
 
 public interface EntryRepository extends JpaRepository<Entry, UUID> {
@@ -30,5 +32,11 @@ public interface EntryRepository extends JpaRepository<Entry, UUID> {
 			+ "and e.deckId in (select d.id from Deck d where d.userId = :userId) and e.createdAt >= :from "
 			+ "and (:hard = false or (e.wrongCount >= 1 and e.wrongCount >= e.correctCount))")
 	long countForPractice(UUID userId, Set<UUID> deckIds, Instant from, boolean hard);
+
+	/** Tổng số từ và số "từ hay sai" của người dùng trong một truy vấn. */
+	@Query("select new app.recallo.vocabulary.VocabularyApi$EntryCounts(count(e), "
+			+ "coalesce(sum(case when e.wrongCount >= 1 and e.wrongCount >= e.correctCount then 1L else 0L end), 0L)) "
+			+ "from Entry e where e.userId = :userId")
+	VocabularyApi.EntryCounts countEntries(UUID userId);
 
 }

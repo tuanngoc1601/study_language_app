@@ -56,6 +56,12 @@ class PracticeEntries implements VocabularyApi {
 
 	@Override
 	@Transactional(readOnly = true)
+	public EntryCounts countEntries(UUID userId) {
+		return entries.countEntries(userId);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
 	public List<PracticeEntry> findByIds(UUID userId, Collection<UUID> entryIds) {
 		if (entryIds.isEmpty()) {
 			return List.of();
