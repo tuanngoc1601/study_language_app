@@ -62,6 +62,11 @@ public class User {
 		this.updatedAt = now;
 	}
 
+	public void rename(String displayName, Instant now) {
+		this.displayName = displayName;
+		this.updatedAt = now;
+	}
+
 	public void removePassword(Instant now) {
 		this.passwordHash = null;
 		this.updatedAt = now;
