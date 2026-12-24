@@ -11,7 +11,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import app.recallo.vocabulary.VocabularyApi;
-
 import app.recallo.vocabulary.domain.Entry;
 
 public interface EntryRepository extends JpaRepository<Entry, UUID> {

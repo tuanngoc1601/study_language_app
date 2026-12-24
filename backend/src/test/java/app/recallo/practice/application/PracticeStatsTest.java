@@ -2,6 +2,7 @@ package app.recallo.practice.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -78,8 +79,8 @@ class PracticeStatsTest {
 		AuthUser user = newUser();
 		PracticeSession counted = session(user, T0, 2, 80);
 		session(user, T0.plusSeconds(10), 1, null);
-		session(user, T0.plusSeconds(20), 0, 0);
-		session(user, T0.plusSeconds(30).plus(java.time.Duration.ofDays(5)), 0, null);
+		session(user, T0.plus(Duration.ofDays(3)), 0, 0);
+		session(user, T0.plus(Duration.ofDays(5)), 0, null);
 		assertThat(api.recentFinished(user.id(), 7)).extracting(FinishedSession::id).containsExactly(counted.getId());
 		assertThat(api.practiceDays(user.id(), VN)).containsExactly(LocalDate.of(2026, 12, 20));
 	}
