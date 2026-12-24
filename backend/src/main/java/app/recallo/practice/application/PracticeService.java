@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -17,6 +18,8 @@ import java.util.function.Function;
 import java.util.random.RandomGenerator;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +44,8 @@ import app.recallo.practice.web.PracticeDtos.FeedbackView;
 import app.recallo.practice.web.PracticeDtos.QuestionView;
 import app.recallo.practice.web.PracticeDtos.ResultView;
 import app.recallo.practice.web.PracticeDtos.SessionState;
+import app.recallo.practice.web.PracticeDtos.SessionSummary;
+import app.recallo.practice.web.PracticeDtos.SessionSummaryPage;
 import app.recallo.shared.Grade;
 import app.recallo.shared.Scope;
 import app.recallo.shared.text.Text;
@@ -91,7 +96,7 @@ public class PracticeService {
 
 	@Transactional
 	public SessionState create(UUID userId, CreateSessionRequest request) {
-		Instant now = clock.instant();
+		Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS); // khớp độ chính xác của Postgres
 		PracticeSession session;
 		List<PickedQuestion> picked;
 		if (request.sourceSessionId() != null) {
@@ -130,6 +135,30 @@ public class PracticeService {
 		}
 		questions.saveAll(saved);
 		return toState(session, saved);
+	}
+
+	@Transactional(readOnly = true)
+	public SessionSummaryPage list(UUID userId, Integer page, Integer size) {
+		int pageNumber = page == null ? 0 : page;
+		int pageSize = size == null ? 20 : size;
+		List<FieldError> errors = new ArrayList<>();
+		if (pageNumber < 0) {
+			errors.add(new FieldError("page", "Trang không hợp lệ"));
+		}
+		if (pageSize < 1 || pageSize > 100) {
+			errors.add(new FieldError("size", "Kích thước trang cần 1–100"));
+		}
+		if (!errors.isEmpty()) {
+			throw new ValidationException(errors);
+		}
+		Page<PracticeSession> result = sessions.findCounted(userId,
+				PageRequest.of(pageNumber, pageSize));
+		List<SessionSummary> items = result.getContent()
+			.stream()
+			.map(s -> new SessionSummary(s.getId(), s.getDirection().code(), s.getScope().code(), s.getDeckIds(),
+					s.getQuestionCount(), s.getAnsweredCount(), s.getScore(), s.getStartedAt(), s.getFinishedAt()))
+			.toList();
+		return new SessionSummaryPage(items, pageNumber, pageSize, result.getTotalElements(), result.getTotalPages());
 	}
 
 	@Transactional(readOnly = true)
@@ -251,7 +280,7 @@ public class PracticeService {
 	/** Kết thúc phiên đang giữ khóa: điểm chỉ tính các câu đã trả lời. */
 	private void finishLocked(PracticeSession session, List<PracticeQuestion> all) {
 		List<Grade> firstGrades = all.stream().map(PracticeQuestion::getFirstGrade).filter(g -> g != null).toList();
-		session.finish(Grader.sessionScore(firstGrades), clock.instant());
+		session.finish(Grader.sessionScore(firstGrades), clock.instant().truncatedTo(ChronoUnit.MICROS));
 	}
 
 	private PracticeSession lockActive(UUID userId, UUID sessionId) {
@@ -373,7 +402,8 @@ public class PracticeService {
 		return new SessionState(session.getId(), session.getStatus().code(), session.getDirection().code(),
 				session.getScope().code(), session.getQuestionCount(), session.getAnsweredCount(), done,
 				session.getScore(), current == null ? null : toQuestionView(current),
-				current != null && current.isAwaitingNext() ? toFeedback(current) : null, results);
+				current != null && current.isAwaitingNext() ? toFeedback(current) : null, results,
+				session.getDeckIds(), session.getStartedAt(), session.getFinishedAt());
 	}
 
 	static QuestionView toQuestionView(PracticeQuestion q) {

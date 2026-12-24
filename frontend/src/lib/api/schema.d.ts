@@ -283,7 +283,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["listPracticeSessions"];
         put?: never;
         post: operations["createPracticeSession"];
         delete?: never;
@@ -593,10 +593,13 @@ export interface components {
             /** Format: int32 */
             answeredCount?: number;
             current?: components["schemas"]["QuestionView"];
+            deckIds?: string[];
             direction?: string;
             /** Format: int32 */
             doneCount?: number;
             feedback?: components["schemas"]["FeedbackView"];
+            /** Format: date-time */
+            finishedAt?: string;
             /** Format: uuid */
             id?: string;
             /** Format: int32 */
@@ -605,7 +608,37 @@ export interface components {
             scope?: string;
             /** Format: int32 */
             score?: number;
+            /** Format: date-time */
+            startedAt?: string;
             status?: string;
+        };
+        SessionSummary: {
+            /** Format: int32 */
+            answeredCount?: number;
+            deckIds?: string[];
+            direction?: string;
+            /** Format: date-time */
+            finishedAt?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            questionCount?: number;
+            scope?: string;
+            /** Format: int32 */
+            score?: number;
+            /** Format: date-time */
+            startedAt?: string;
+        };
+        SessionSummaryPage: {
+            items?: components["schemas"]["SessionSummary"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalItems?: number;
+            /** Format: int32 */
+            totalPages?: number;
         };
         VerifyEmailRequest: {
             token: string;
@@ -1135,6 +1168,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MeResponse"];
+                };
+            };
+        };
+    };
+    listPracticeSessions: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionSummaryPage"];
                 };
             };
         };
