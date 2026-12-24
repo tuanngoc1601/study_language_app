@@ -270,7 +270,7 @@ export interface paths {
         get: operations["me"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["deleteMe"];
         options?: never;
         head?: never;
         patch: operations["updateMe"];
@@ -482,6 +482,10 @@ export interface components {
             name?: string;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        DeleteAccountRequest: {
+            confirmEmail?: string;
+            password?: string;
         };
         DiffPartView: {
             changed?: boolean;
@@ -1225,6 +1229,28 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["MeResponse"];
                 };
+            };
+        };
+    };
+    deleteMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

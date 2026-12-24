@@ -588,6 +588,25 @@
       }
     },
     "/api/v1/me" : {
+      "delete" : {
+        "operationId" : "deleteMe",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DeleteAccountRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "me-controller" ]
+      },
       "get" : {
         "operationId" : "me",
         "responses" : {
@@ -1114,6 +1133,17 @@
           "updatedAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "DeleteAccountRequest" : {
+        "type" : "object",
+        "properties" : {
+          "confirmEmail" : {
+            "type" : "string"
+          },
+          "password" : {
+            "type" : "string"
           }
         }
       },

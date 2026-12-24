@@ -56,6 +56,9 @@ Trước khi báo xong: test backend + test, typecheck, lint, build frontend đ�
   `X-XSRF-TOKEN`). Email gửi sau commit; `UserRegistered` chỉ nên được nghe bằng listener transactional / after-commit.
 - Mã lỗi auth: `VALIDATION_FAILED` 400, `TOKEN_INVALID` 400, `UNAUTHENTICATED` 401, `INVALID_CREDENTIALS` 401,
   `EMAIL_NOT_VERIFIED` 403, `CSRF_INVALID` 403, `WRONG_PASSWORD` 403, `EMAIL_TAKEN` 409, `RATE_LIMITED` 429.
+- Cài đặt: `PATCH /me` (đổi tên), `PUT /me/password` (đổi / đặt mật khẩu lần đầu cho tài khoản Google; giữ phiên hiện tại, hủy
+  phiên khác), `DELETE /me` (gõ email xác nhận + mật khẩu nếu có; DB cascade, hủy mọi phiên). Kiểm tra mật khẩu hiện tại
+  dùng chung giới hạn `password-check:<userId>` 10 lần / 15 phút (`AccountService.PASSWORD_CHECK_LIMIT`).
 - Test: `IdentityTestSupport` (`verifiedUser`, `as(user)` cho MockMvc, `CookieClient` cho request thật qua cổng) và
   `RecordingMailSender` (bắt email gửi ra). **Không trộn `as()` và `CookieClient` trong một lớp test**: `csrf()` đổi
   kho token CSRF của filter nên làm hỏng request thật.

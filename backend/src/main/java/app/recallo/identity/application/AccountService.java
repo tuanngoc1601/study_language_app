@@ -10,6 +10,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import app.recallo.identity.domain.Emails;
 import app.recallo.identity.domain.User;
 import app.recallo.identity.persistence.UserRepository;
 import app.recallo.shared.web.ApiException;
@@ -18,7 +19,7 @@ import app.recallo.shared.web.ValidationException;
 import app.recallo.shared.web.ValidationException.FieldError;
 import io.github.bucket4j.Bandwidth;
 
-/** Thao tác nhạy cảm trên tài khoản hiện tại: đổi / đặt mật khẩu. */
+/** Thao tác nhạy cảm trên tài khoản hiện tại: đổi / đặt mật khẩu, xóa tài khoản. */
 @Service
 public class AccountService {
 
@@ -50,24 +51,49 @@ public class AccountService {
 	/**
 	 * Đổi mật khẩu (hoặc đặt lần đầu cho tài khoản chỉ có Google), giữ phiên {@code keepSessionId} và hủy các phiên khác.
 	 *
-	 * @throws ApiException 403 {@code WRONG_PASSWORD}, 429 {@code RATE_LIMITED}, 401 {@code UNAUTHENTICATED}
+	 * @throws ApiException 403 {@code WRONG_PASSWORD}, 429 {@code RATE_LIMITED}
+	 * @throws UserGoneException người dùng không còn tồn tại
 	 */
 	@Transactional
 	public void changePassword(UUID userId, String currentPassword, String newPassword, String keepSessionId) {
-		User user = users.findById(userId)
-			.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "Bạn cần đăng nhập"));
+		User user = users.findById(userId).orElseThrow(UserGoneException::new);
 		if (user.hasPassword()) {
-			rateLimiter.check("password-check:" + userId, PASSWORD_CHECK_LIMIT);
-			if (currentPassword == null || currentPassword.isEmpty()) {
-				throw new ValidationException(
-						List.of(new FieldError("currentPassword", "Vui lòng nhập mật khẩu hiện tại")));
-			}
-			if (!encoder.matches(currentPassword, user.getPasswordHash())) {
-				throw new ApiException(HttpStatus.FORBIDDEN, "WRONG_PASSWORD", "Mật khẩu hiện tại không đúng");
-			}
+			checkPassword(user, currentPassword, "currentPassword", "Vui lòng nhập mật khẩu hiện tại");
 		}
 		user.changePassword(encoder.encode(newPassword), clock.instant());
 		passwordResets.revokeOtherSessions(userId, keepSessionId == null ? List.<String>of() : List.of(keepSessionId));
+	}
+
+	/**
+	 * Xóa tài khoản và mọi dữ liệu (DB tự cascade), hủy mọi phiên kể cả phiên hiện tại.
+	 *
+	 * @throws ValidationException 400 {@code confirmEmail} không khớp, hoặc thiếu {@code password}
+	 * @throws ApiException 403 {@code WRONG_PASSWORD}, 429 {@code RATE_LIMITED}
+	 * @throws UserGoneException người dùng không còn tồn tại
+	 */
+	@Transactional
+	public void delete(UUID userId, String confirmEmail, String password) {
+		User user = users.findById(userId).orElseThrow(UserGoneException::new);
+		if (!Emails.normalize(confirmEmail).equals(user.getEmail())) {
+			throw new ValidationException(List.of(new FieldError("confirmEmail", "Email không khớp")));
+		}
+		if (user.hasPassword()) {
+			checkPassword(user, password, "password", "Vui lòng nhập mật khẩu");
+		}
+		users.delete(user);
+		users.flush();
+		passwordResets.revokeOtherSessions(userId, List.<String>of());
+	}
+
+	// Trừ lượt trước khi so mật khẩu (giống LOGIN_LIMIT) để không dò được mật khẩu qua Cài đặt.
+	private void checkPassword(User user, String password, String field, String missingMessage) {
+		rateLimiter.check("password-check:" + user.getId(), PASSWORD_CHECK_LIMIT);
+		if (password == null || password.isEmpty()) {
+			throw new ValidationException(List.of(new FieldError(field, missingMessage)));
+		}
+		if (!encoder.matches(password, user.getPasswordHash())) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "WRONG_PASSWORD", "Mật khẩu hiện tại không đúng");
+		}
 	}
 
 }

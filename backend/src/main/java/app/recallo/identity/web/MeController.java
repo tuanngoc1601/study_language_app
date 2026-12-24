@@ -1,7 +1,11 @@
 package app.recallo.identity.web;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -12,11 +16,14 @@ import org.springframework.web.bind.annotation.RestController;
 import app.recallo.identity.AuthUser;
 import app.recallo.identity.application.AccountService;
 import app.recallo.identity.application.ProfileService;
+import app.recallo.identity.application.UserGoneException;
 import app.recallo.identity.web.AuthDtos.ChangePasswordRequest;
+import app.recallo.identity.web.AuthDtos.DeleteAccountRequest;
 import app.recallo.identity.web.AuthDtos.MeResponse;
 import app.recallo.identity.web.AuthDtos.UpdateProfileRequest;
 import app.recallo.shared.web.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -28,9 +35,12 @@ class MeController {
 
 	private final AccountService accounts;
 
-	MeController(ProfileService profiles, AccountService accounts) {
+	private final SecurityContextLogoutHandler logoutHandler = new SecurityContextLogoutHandler();
+
+	MeController(ProfileService profiles, AccountService accounts, SecurityContextRepository contextRepository) {
 		this.profiles = profiles;
 		this.accounts = accounts;
+		this.logoutHandler.setSecurityContextRepository(contextRepository);
 	}
 
 	@GetMapping("/api/v1/me")
@@ -64,12 +74,26 @@ class MeController {
 			accounts.changePassword(user.id(), body.currentPassword(), body.newPassword(),
 					session == null ? null : session.getId());
 		}
-		catch (ApiException e) {
-			if ("UNAUTHENTICATED".equals(e.code())) {
-				throw goneUser(request);
-			}
-			throw e;
+		catch (UserGoneException e) {
+			throw goneUser(request);
 		}
+	}
+
+	@DeleteMapping("/api/v1/me")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Operation(operationId = "deleteMe")
+	void deleteMe(@AuthenticationPrincipal AuthUser user, @RequestBody DeleteAccountRequest body,
+			HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
+		if (user == null) {
+			throw unauthenticated();
+		}
+		try {
+			accounts.delete(user.id(), body.confirmEmail(), body.password());
+		}
+		catch (UserGoneException e) {
+			throw goneUser(request);
+		}
+		logoutHandler.logout(request, response, authentication);
 	}
 
 	// Người dùng đã bị xóa: bỏ phiên cũ.
