@@ -13,7 +13,11 @@ export function HistoryPage() {
   const history = useHistory()
   const decks = useDecks()
   const timeZone = browserTimeZone()
-  const items = useMemo(() => history.data?.pages.flatMap((p) => p.items ?? []) ?? [], [history.data])
+  // Phân trang theo offset có thể trả cùng một phiên ở hai trang (phiên kết thúc giữa chừng): giữ bản đầu tiên.
+  const items = useMemo(() => {
+    const seen = new Set<string | undefined>()
+    return (history.data?.pages.flatMap((p) => p.items ?? []) ?? []).filter((s) => !seen.has(s.id) && seen.add(s.id))
+  }, [history.data])
   const [now] = useState(() => new Date())
   const groups = groupByDay(items, now, timeZone)
 
@@ -88,7 +92,7 @@ function SessionRow({
   return (
     <Link
       to={`/history/${session.id}`}
-      aria-label={['Phiên ' + time, direction, label, `${session.score} điểm`].filter(Boolean).join(', ')}
+      aria-label={['Phiên ' + time, direction, label, `${session.answeredCount}/${session.questionCount} câu`, `${session.score} điểm`].filter(Boolean).join(', ')}
       className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-lg border bg-card px-4 py-3 text-card-foreground hover:bg-accent"
     >
       <span className="min-w-0 break-words">

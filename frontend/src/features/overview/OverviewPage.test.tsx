@@ -37,12 +37,14 @@ function renderPage({
   count = 64,
   countStatus = 200,
   postStatus = 200,
+  decksStatus = 200,
 }: {
   decks?: ReturnType<typeof deck>[]
   stats?: typeof overview
   count?: number
   countStatus?: number
   postStatus?: number
+  decksStatus?: number
 } = {}) {
   postBody = undefined
   server.use(
@@ -50,7 +52,9 @@ function renderPage({
     http.get('*/api/v1/me', () =>
       HttpResponse.json({ id: 'u1', email: 'n@x.vn', displayName: 'Ngọc', hasPassword: true, providers: [] }),
     ),
-    http.get('*/api/v1/decks', () => HttpResponse.json(decks)),
+    http.get('*/api/v1/decks', () =>
+      decksStatus === 200 ? HttpResponse.json(decks) : HttpResponse.json({ code: 'INTERNAL' }, { status: decksStatus }),
+    ),
     http.get('*/api/v1/stats/overview', () => HttpResponse.json(stats)),
     http.get('*/api/v1/practice-sessions/candidates', () => countStatus === 200 ? HttpResponse.json({ count }) : HttpResponse.json({ code: 'INTERNAL' }, { status: countStatus }),
     ),
@@ -158,4 +162,12 @@ it('báo khi không đếm được số từ phù hợp', async () => {
 it('mời chọn lại khi chưa có bộ từ nào nhưng đã có từ', async () => {
   renderPage({ decks: [] })
   expect(await screen.findByRole('link', { name: 'Chọn lại' })).toHaveAttribute('href', '/practice')
+})
+
+it('hiện lỗi và tải lại bộ từ thay cho phần luyện nhanh khi bộ từ lỗi', async () => {
+  renderPage({ decksStatus: 500 })
+  expect(await screen.findByText('Không tải được bộ từ.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
+  expect(screen.queryByText('Chưa có từ phù hợp với lựa chọn lần trước')).not.toBeInTheDocument()
+  expect(screen.queryByText('Bộ từ của bạn')).toBeInTheDocument()
 })

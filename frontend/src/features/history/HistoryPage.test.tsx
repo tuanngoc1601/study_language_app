@@ -73,7 +73,7 @@ afterEach(() => {
 it('hiện phiên theo nhóm ngày kèm điểm và số câu', async () => {
   renderPage(() => HttpResponse.json(page([summary('s1', '2026-12-24T03:00:00Z')])))
   expect(await screen.findByRole('heading', { name: 'Hôm nay' })).toBeInTheDocument()
-  expect(await screen.findByRole('link', { name: 'Phiên 10:00, Việt → Anh, IELTS, 82 điểm' })).toBeInTheDocument()
+  expect(await screen.findByRole('link', { name: 'Phiên 10:00, Việt → Anh, IELTS, 8/10 câu, 82 điểm' })).toBeInTheDocument()
   expect(screen.getByText('8/10 câu')).toBeInTheDocument()
 })
 
@@ -97,10 +97,24 @@ it('tải thêm trang khi bấm Xem thêm', async () => {
   expect(screen.queryByRole('button', { name: 'Xem thêm' })).not.toBeInTheDocument()
 })
 
+it('không lặp phiên khi hai trang cùng chứa một phiên', async () => {
+  renderPage(({ request }) => {
+    const index = Number(new URL(request.url).searchParams.get('page') ?? 0)
+    return HttpResponse.json(
+      index === 0
+        ? page([summary('s1', '2026-12-24T03:00:00Z'), summary('s2', '2026-12-21T03:00:00Z')], 0, 2)
+        : page([summary('s2', '2026-12-21T03:00:00Z'), summary('s3', '2026-12-20T03:00:00Z')], 1, 2),
+    )
+  })
+  await userEvent.click(await screen.findByRole('button', { name: 'Xem thêm' }))
+  expect(await screen.findByRole('heading', { name: 'Chủ Nhật, 20/12/2026' })).toBeInTheDocument()
+  expect(document.querySelectorAll('a[href="/history/s2"]')).toHaveLength(1)
+})
+
 it('hiện hàng ngay và bỏ tên bộ từ khi danh sách bộ lỗi', async () => {
   renderPage(() => HttpResponse.json(page([summary('s1', '2026-12-24T03:00:00Z')])), true)
   const link = await screen.findByRole('link', { name: /82 điểm/ })
-  expect(link).toHaveAccessibleName('Phiên 10:00, Việt → Anh, 82 điểm')
+  expect(link).toHaveAccessibleName('Phiên 10:00, Việt → Anh, 8/10 câu, 82 điểm')
   expect(screen.queryByText(/Bộ từ đã xóa/)).not.toBeInTheDocument()
   expect(screen.queryByText('IELTS')).not.toBeInTheDocument()
 })

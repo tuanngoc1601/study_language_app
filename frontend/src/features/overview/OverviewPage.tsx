@@ -50,7 +50,11 @@ export function OverviewPage() {
             </div>
           ) : (
             <>
-              {decksQuery.isPending ? <Skeleton className="h-20 w-full" /> : <QuickStartCard decks={decks} />}
+              {decksQuery.isError ? null : decksQuery.isPending ? (
+                <Skeleton className="h-20 w-full" />
+              ) : (
+                <QuickStartCard decks={decks} />
+              )}
               <div className="grid grid-cols-3 gap-3">
                 <Stat value={stats.entryCount} label="từ đã lưu" />
                 <Stat value={stats.hardCount} label="từ hay sai" />
@@ -62,7 +66,16 @@ export function OverviewPage() {
               </section>
               <section className="space-y-3">
                 <h2 className="text-lg font-semibold">Bộ từ của bạn</h2>
-                {decksQuery.isPending ? (
+                {decksQuery.isError ? (
+                  <Alert variant="destructive">
+                    <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                      Không tải được bộ từ.
+                      <Button variant="outline" className="h-11" onClick={() => void decksQuery.refetch()}>
+                        Thử lại
+                      </Button>
+                    </AlertDescription>
+                  </Alert>
+                ) : decksQuery.isPending ? (
                   <Skeleton className="h-11 w-full" />
                 ) : (
                   <ul className="divide-y rounded-xl border">
