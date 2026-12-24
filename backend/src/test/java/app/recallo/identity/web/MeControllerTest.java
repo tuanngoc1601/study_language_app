@@ -17,6 +17,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import app.recallo.TestcontainersConfig;
 import app.recallo.identity.AuthUser;
@@ -65,7 +66,7 @@ class MeControllerTest {
 			.andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
 	}
 
-	private org.springframework.test.web.servlet.ResultActions rename(AuthUser user, String name) throws Exception {
+	private ResultActions rename(AuthUser user, String name) throws Exception {
 		return mvc.perform(patch("/api/v1/me").with(as(user))
 			.with(csrf())
 			.contentType(MediaType.APPLICATION_JSON)
@@ -100,6 +101,16 @@ class MeControllerTest {
 			.contentType(MediaType.APPLICATION_JSON)
 			.content("{\"displayName\":\"X\"}"))
 			.andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+	}
+
+	@Test
+	void renameReturns401WhenUserWasDeletedAfterLogin() throws Exception {
+		AuthUser user = IdentityTestSupport.verifiedUser(users, encoder, "rename-gone@gmail.com", "matkhau123");
+		users.deleteById(user.id());
+		users.flush();
+
+		rename(user, "Ngọc").andExpect(status().isUnauthorized())
 			.andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
 	}
 

@@ -115,4 +115,32 @@ class ChangePasswordApiTest {
 			.andExpect(jsonPath("$.hasPassword").value(true));
 	}
 
+	@Test
+	void ignoresCurrentPasswordForGoogleOnlyUser() throws Exception {
+		Instant now = Instant.now();
+		User google = User.register("cp-google-ignored@gmail.com", null, "Ngọc", now);
+		google.markEmailVerified(now);
+		users.saveAndFlush(google);
+		identities.saveAndFlush(UserIdentity.create(google.getId(), "google", "sub-cp-google-ignored", now));
+		AuthUser user = new AuthUser(google.getId(), google.getEmail(), google.getDisplayName());
+
+		change(user, "{\"currentPassword\":\"bo-qua-gia-tri-nay\",\"newPassword\":\"matkhau-moi-123\"}")
+			.andExpect(status().isNoContent());
+
+		mvc.perform(get("/api/v1/me").with(as(user)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.hasPassword").value(true));
+	}
+
+	@Test
+	void returns401WhenUserWasDeletedAfterLogin() throws Exception {
+		AuthUser user = IdentityTestSupport.verifiedUser(users, encoder, "cp-gone@gmail.com", "matkhaucu123");
+		users.deleteById(user.id());
+		users.flush();
+
+		change(user, "{\"currentPassword\":\"matkhaucu123\",\"newPassword\":\"matkhau-moi-123\"}")
+			.andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+	}
+
 }
