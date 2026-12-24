@@ -56,7 +56,10 @@ Các tên dưới đây là cam kết: giai đoạn sau dùng đúng tên / ki�
 - Sự kiện (Spring `ApplicationEvent`, phát sau commit):
   `app.recallo.identity.UserRegistered(UUID userId)` — phát khi tài khoản được tạo (email hoặc Google); nơi nghe
   phải là listener transactional / after-commit.
-  `UserDeleted(UUID userId)` **chuyển sang kế hoạch 07** (xóa tài khoản), không có trong 02.
+  Không có sự kiện `UserDeleted`: kế hoạch 07 xóa tài khoản bằng `AccountService.delete` (xóa hàng `users`, dữ liệu
+  đi theo nhờ DB cascade nên không module nào cần listener).
+- Kế hoạch 07 thêm `AccountService` (`changePassword`, `delete`) và ba endpoint `PATCH /me` (đổi tên), `PUT /me/password`,
+  `DELETE /me`.
 - Frontend: `src/lib/api/client.ts` export `api` (openapi-fetch, tự gắn header `X-XSRF-TOKEN`),
   `ApiError` (có `status`, `code`, `fieldErrors`); `useMe()` (TanStack Query, key `['me']`);
   `<RequireAuth>` bảo vệ route, chuyển về `/login?next=...` khi 401.

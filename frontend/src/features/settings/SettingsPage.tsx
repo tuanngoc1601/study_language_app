@@ -1,5 +1,6 @@
 import { PageHeader } from '@/app/layout/PageHeader'
 import { useMe } from '@/features/auth/use-me'
+import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { PasswordSection } from './PasswordSection'
 import { ProfileSection } from './ProfileSection'
 import { ThemeSection } from './ThemeSection'
@@ -14,7 +15,7 @@ export function SettingsPage() {
           <ProfileSection me={me} />
           <PasswordSection key={String(me.hasPassword)} hasPassword={me.hasPassword} />
           <ThemeSection />
-          {/* TODO(Task 5): vùng nguy hiểm (xóa tài khoản) đặt ở đây. */}
+          <DeleteAccountDialog me={me} />
         </div>
       )}
     </>
