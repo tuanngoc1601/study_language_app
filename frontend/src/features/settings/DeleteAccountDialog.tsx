@@ -34,12 +34,18 @@ export function DeleteAccountDialog({ me }: { me: Me }) {
   const error = remove.error instanceof ApiError ? remove.error : null
 
   function onOpenChange(next: boolean) {
+    // Đang gửi thì không đóng: đóng sẽ ngắt theo dõi và bỏ lỡ bước đăng xuất khi máy chủ đã xóa xong.
+    if (!next && remove.isPending) return
     setOpen(next)
     if (!next) {
       setConfirmEmail('')
       setPassword('')
       remove.reset()
     }
+  }
+
+  function clearError() {
+    if (remove.isError) remove.reset()
   }
 
   function submit() {
@@ -84,7 +90,10 @@ export function DeleteAccountDialog({ me }: { me: Me }) {
               autoComplete="off"
               value={confirmEmail}
               error={error?.fieldErrors.confirmEmail}
-              onChange={(e) => setConfirmEmail(e.target.value)}
+              onChange={(e) => {
+                clearError()
+                setConfirmEmail(e.target.value)
+              }}
             />
             {me.hasPassword && (
               <PasswordField
@@ -92,7 +101,10 @@ export function DeleteAccountDialog({ me }: { me: Me }) {
                 autoComplete="current-password"
                 value={password}
                 error={error?.code === 'WRONG_PASSWORD' ? error.message : error?.fieldErrors.password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  clearError()
+                  setPassword(e.target.value)
+                }}
               />
             )}
             {error?.code === 'RATE_LIMITED' && (
@@ -102,7 +114,7 @@ export function DeleteAccountDialog({ me }: { me: Me }) {
             )}
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel className="h-11">Hủy</AlertDialogCancel>
+            <AlertDialogCancel className="h-11" disabled={remove.isPending}>Hủy</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               className="h-11"
