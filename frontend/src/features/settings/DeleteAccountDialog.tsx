@@ -32,6 +32,11 @@ export function DeleteAccountDialog({ me }: { me: Me }) {
   const emailMatches = confirmEmail.trim().toLowerCase() === me.email.toLowerCase()
   const ready = emailMatches && (!me.hasPassword || password.length > 0)
   const error = remove.error instanceof ApiError ? remove.error : null
+  const showGeneral =
+    error &&
+    error.code !== 'WRONG_PASSWORD' &&
+    !error.fieldErrors.confirmEmail &&
+    !(me.hasPassword && error.fieldErrors.password)
 
   function onOpenChange(next: boolean) {
     // Đang gửi thì không đóng: đóng sẽ ngắt theo dõi và bỏ lỡ bước đăng xuất khi máy chủ đã xóa xong.
@@ -107,7 +112,7 @@ export function DeleteAccountDialog({ me }: { me: Me }) {
                 }}
               />
             )}
-            {error?.code === 'RATE_LIMITED' && (
+            {showGeneral && (
               <Alert variant="destructive" role="alert">
                 <AlertDescription>{error.message}</AlertDescription>
               </Alert>

@@ -142,3 +142,14 @@ it('hiện lỗi email không khớp trong dialog và xóa lỗi khi sửa', asy
   await userEvent.type(email, ' ')
   expect(within(dialog).queryByText('Email không khớp')).not.toBeInTheDocument()
 })
+
+it('hiện lỗi chung trong dialog khi máy chủ lỗi và giữ dialog mở', async () => {
+  renderPage()
+  deleteResponse = { status: 500, body: { code: 'INTERNAL_ERROR', detail: 'Lỗi máy chủ' } }
+  const dialog = await openDialog()
+  await userEvent.type(within(dialog).getByLabelText('Gõ ngoc@gmail.com để xác nhận'), 'ngoc@gmail.com')
+  await userEvent.type(within(dialog).getByLabelText('Mật khẩu'), 'x')
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Xóa vĩnh viễn' }))
+  expect(await within(dialog).findByText('Lỗi máy chủ')).toBeInTheDocument()
+  expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+})

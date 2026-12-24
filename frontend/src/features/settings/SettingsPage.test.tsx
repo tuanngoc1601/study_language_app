@@ -175,3 +175,13 @@ it('chọn giao diện tối', async () => {
   expect(document.documentElement).toHaveClass('dark')
   expect(localStorage.getItem('recallo-theme')).toBe('dark')
 })
+
+it('hiện lỗi chung khi đổi mật khẩu gặp lỗi máy chủ', async () => {
+  renderPage({ putResponses: [{ status: 500, body: { code: 'INTERNAL_ERROR', detail: 'Lỗi máy chủ' } }] })
+  await screen.findByRole('heading', { name: 'Đổi mật khẩu' })
+  await userEvent.type(screen.getByLabelText('Mật khẩu hiện tại'), 'dung-roi-nhe')
+  await userEvent.type(screen.getByLabelText('Mật khẩu mới'), 'matkhau-moi-1')
+  await userEvent.type(screen.getByLabelText('Nhập lại mật khẩu mới'), 'matkhau-moi-1')
+  await userEvent.click(screen.getByRole('button', { name: 'Đổi mật khẩu' }))
+  expect(await screen.findByText('Lỗi máy chủ')).toBeInTheDocument()
+})

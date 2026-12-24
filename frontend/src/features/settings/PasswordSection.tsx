@@ -45,6 +45,10 @@ export function PasswordSection({ hasPassword }: { hasPassword: boolean }) {
   }
 
   const error = change.error instanceof ApiError ? change.error : null
+  const showGeneral =
+    error &&
+    error.code !== 'WRONG_PASSWORD' &&
+    !Object.keys(error.fieldErrors).some((f) => f === 'currentPassword' || f === 'newPassword')
 
   return (
     <section aria-labelledby="settings-password" className="space-y-4">
@@ -77,7 +81,7 @@ export function PasswordSection({ hasPassword }: { hasPassword: boolean }) {
           error={errors.confirmPassword?.message}
           {...form.register('confirmPassword')}
         />
-        {error?.code === 'RATE_LIMITED' && (
+        {showGeneral && (
           <Alert variant="destructive" role="alert">
             <AlertDescription>{error.message}</AlertDescription>
           </Alert>
