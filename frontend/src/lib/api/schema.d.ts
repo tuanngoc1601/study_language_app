@@ -276,10 +276,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/practice-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createPracticeSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice-sessions/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["countPracticeCandidates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice-sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPracticeSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice-sessions/{id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["finishPracticeSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice-sessions/{id}/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["nextPracticeQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice-sessions/{id}/questions/{qid}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acceptPracticeAnswer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice-sessions/{id}/questions/{qid}/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["answerPracticeQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AnswerRequest: {
+            typed?: string;
+        };
         BulkEntryRequest: {
             /** Format: uuid */
             deckId: string;
@@ -293,6 +408,20 @@ export interface components {
             en?: string[];
             note?: string;
             vi?: string[];
+        };
+        CandidateCount: {
+            /** Format: int64 */
+            count?: number;
+        };
+        CreateSessionRequest: {
+            deckIds?: string[];
+            direction?: string;
+            /** Format: int32 */
+            limit?: number;
+            scope?: string;
+            /** Format: uuid */
+            sourceSessionId?: string;
+            timeZone?: string;
         };
         CsrfResponse: {
             headerName?: string;
@@ -317,6 +446,16 @@ export interface components {
             name?: string;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        DiffPartView: {
+            changed?: boolean;
+            text?: string;
+        };
+        DiffView: {
+            answer?: components["schemas"]["DiffPartView"][];
+            /** Format: int32 */
+            answerIndex?: number;
+            typed?: components["schemas"]["DiffPartView"][];
         };
         DuplicateRequest: {
             en?: string[];
@@ -393,6 +532,15 @@ export interface components {
             /** Format: int32 */
             wrongCount?: number;
         };
+        FeedbackView: {
+            answers?: string[];
+            diff?: components["schemas"]["DiffView"];
+            firstAttempt?: boolean;
+            grade?: string;
+            /** Format: uuid */
+            questionId?: string;
+            typed?: string;
+        };
         LoginRequest: {
             /** Format: email */
             email: string;
@@ -409,6 +557,14 @@ export interface components {
         ProvidersResponse: {
             google?: boolean;
         };
+        QuestionView: {
+            direction?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            position?: number;
+            prompt?: string[];
+        };
         RegisterRequest: {
             displayName?: string;
             /** Format: email */
@@ -421,6 +577,35 @@ export interface components {
         ResetPasswordRequest: {
             password?: string;
             token: string;
+        };
+        ResultView: {
+            answers?: string[];
+            direction?: string;
+            firstGrade?: string;
+            firstTyped?: string;
+            /** Format: int32 */
+            position?: number;
+            prompt?: string[];
+            /** Format: uuid */
+            questionId?: string;
+        };
+        SessionState: {
+            /** Format: int32 */
+            answeredCount?: number;
+            current?: components["schemas"]["QuestionView"];
+            direction?: string;
+            /** Format: int32 */
+            doneCount?: number;
+            feedback?: components["schemas"]["FeedbackView"];
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            questionCount?: number;
+            results?: components["schemas"]["ResultView"][];
+            scope?: string;
+            /** Format: int32 */
+            score?: number;
+            status?: string;
         };
         VerifyEmailRequest: {
             token: string;
@@ -950,6 +1135,170 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["MeResponse"];
+                };
+            };
+        };
+    };
+    createPracticeSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSessionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionState"];
+                };
+            };
+        };
+    };
+    countPracticeCandidates: {
+        parameters: {
+            query?: {
+                deckIds?: string[];
+                scope?: string;
+                timeZone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CandidateCount"];
+                };
+            };
+        };
+    };
+    getPracticeSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionState"];
+                };
+            };
+        };
+    };
+    finishPracticeSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionState"];
+                };
+            };
+        };
+    };
+    nextPracticeQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionState"];
+                };
+            };
+        };
+    };
+    acceptPracticeAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                qid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionState"];
+                };
+            };
+        };
+    };
+    answerPracticeQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                qid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionState"];
                 };
             };
         };

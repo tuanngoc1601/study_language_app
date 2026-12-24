@@ -3,12 +3,15 @@ package app.recallo.vocabulary.domain;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import app.recallo.shared.Grade;
 import app.recallo.shared.Ids;
+import app.recallo.shared.Lang;
 import app.recallo.shared.text.Text;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -18,6 +21,8 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "entries")
 public class Entry {
+
+	public static final int MAX_ANSWERS = 20;
 
 	@Id
 	private UUID id;
@@ -81,6 +86,46 @@ public class Entry {
 
 	public void update(List<String> en, List<String> vi, String note, Instant now) {
 		apply(en, vi, note, now);
+	}
+
+	/** Ghi bộ đếm theo kết quả lần trả lời đầu: đúng +correct, sai +wrong, gần đúng không đổi. */
+	public void recordGrade(Grade grade, Instant now) {
+		switch (grade) {
+			case CORRECT -> correctCount++;
+			case WRONG -> wrongCount++;
+			case NEAR -> {
+				return;
+			}
+		}
+		this.updatedAt = now;
+	}
+
+	/**
+	 * "Tính là đúng": chỉnh bộ đếm theo lần trả lời đầu rồi thêm câu gõ vào đáp án của {@code lang} nếu chưa có
+	 * (so theo {@link Text#normalize}) và bên đó còn dưới {@link #MAX_ANSWERS} đáp án.
+	 */
+	public void acceptAnswer(Lang lang, String typed, Optional<Grade> previousFirstGrade, Instant now) {
+		previousFirstGrade.ifPresent(previous -> {
+			if (previous == Grade.WRONG) {
+				wrongCount = Math.max(0, wrongCount - 1);
+				correctCount++;
+			}
+			else if (previous == Grade.NEAR) {
+				correctCount++;
+			}
+		});
+		List<String> cleaned = Text.cleanAnswers(List.of(typed == null ? "" : typed));
+		if (!cleaned.isEmpty() && !Text.normalize(cleaned.get(0)).isEmpty()) {
+			String answer = cleaned.get(0);
+			List<String> side = new ArrayList<>(lang == Lang.EN ? en : vi);
+			boolean exists = side.stream().anyMatch(a -> Text.normalize(a).equals(Text.normalize(answer)));
+			if (!exists && side.size() < MAX_ANSWERS) {
+				side.add(answer);
+				apply(lang == Lang.EN ? side : en, lang == Lang.VI ? side : vi, note, now);
+				return;
+			}
+		}
+		this.updatedAt = now;
 	}
 
 	public void moveTo(UUID deckId, Instant now) {

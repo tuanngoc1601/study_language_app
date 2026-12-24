@@ -604,10 +604,251 @@
         },
         "tags" : [ "me-controller" ]
       }
+    },
+    "/api/v1/practice-sessions" : {
+      "post" : {
+        "operationId" : "createPracticeSession",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateSessionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionState"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "practice-controller" ]
+      }
+    },
+    "/api/v1/practice-sessions/candidates" : {
+      "get" : {
+        "operationId" : "countPracticeCandidates",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "deckIds",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "scope",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "timeZone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CandidateCount"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "practice-controller" ]
+      }
+    },
+    "/api/v1/practice-sessions/{id}" : {
+      "get" : {
+        "operationId" : "getPracticeSession",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "practice-controller" ]
+      }
+    },
+    "/api/v1/practice-sessions/{id}/finish" : {
+      "post" : {
+        "operationId" : "finishPracticeSession",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "practice-controller" ]
+      }
+    },
+    "/api/v1/practice-sessions/{id}/next" : {
+      "post" : {
+        "operationId" : "nextPracticeQuestion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "practice-controller" ]
+      }
+    },
+    "/api/v1/practice-sessions/{id}/questions/{qid}/accept" : {
+      "post" : {
+        "operationId" : "acceptPracticeAnswer",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "qid",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "practice-controller" ]
+      }
+    },
+    "/api/v1/practice-sessions/{id}/questions/{qid}/answers" : {
+      "post" : {
+        "operationId" : "answerPracticeQuestion",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "path",
+          "name" : "qid",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnswerRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionState"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "practice-controller" ]
+      }
     }
   },
   "components" : {
     "schemas" : {
+      "AnswerRequest" : {
+        "type" : "object",
+        "properties" : {
+          "typed" : {
+            "type" : "string"
+          }
+        }
+      },
       "BulkEntryRequest" : {
         "type" : "object",
         "properties" : {
@@ -650,6 +891,44 @@
             "items" : {
               "type" : "string"
             }
+          }
+        }
+      },
+      "CandidateCount" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "CreateSessionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "deckIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "direction" : {
+            "type" : "string"
+          },
+          "limit" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scope" : {
+            "type" : "string"
+          },
+          "sourceSessionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "timeZone" : {
+            "type" : "string"
           }
         }
       },
@@ -718,6 +997,38 @@
           "updatedAt" : {
             "type" : "string",
             "format" : "date-time"
+          }
+        }
+      },
+      "DiffPartView" : {
+        "type" : "object",
+        "properties" : {
+          "changed" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        }
+      },
+      "DiffView" : {
+        "type" : "object",
+        "properties" : {
+          "answer" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DiffPartView"
+            }
+          },
+          "answerIndex" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "typed" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DiffPartView"
+            }
           }
         }
       },
@@ -938,6 +1249,33 @@
         },
         "required" : [ "createdAt", "deckId", "id" ]
       },
+      "FeedbackView" : {
+        "type" : "object",
+        "properties" : {
+          "answers" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "diff" : {
+            "$ref" : "#/components/schemas/DiffView"
+          },
+          "firstAttempt" : {
+            "type" : "boolean"
+          },
+          "grade" : {
+            "type" : "string"
+          },
+          "questionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "typed" : {
+            "type" : "string"
+          }
+        }
+      },
       "LoginRequest" : {
         "type" : "object",
         "properties" : {
@@ -985,6 +1323,28 @@
           }
         }
       },
+      "QuestionView" : {
+        "type" : "object",
+        "properties" : {
+          "direction" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "prompt" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
       "RegisterRequest" : {
         "type" : "object",
         "properties" : {
@@ -1024,6 +1384,86 @@
           }
         },
         "required" : [ "token" ]
+      },
+      "ResultView" : {
+        "type" : "object",
+        "properties" : {
+          "answers" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "direction" : {
+            "type" : "string"
+          },
+          "firstGrade" : {
+            "type" : "string"
+          },
+          "firstTyped" : {
+            "type" : "string"
+          },
+          "position" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "prompt" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "questionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
+      "SessionState" : {
+        "type" : "object",
+        "properties" : {
+          "answeredCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "current" : {
+            "$ref" : "#/components/schemas/QuestionView"
+          },
+          "direction" : {
+            "type" : "string"
+          },
+          "doneCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "feedback" : {
+            "$ref" : "#/components/schemas/FeedbackView"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "questionCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "results" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ResultView"
+            }
+          },
+          "scope" : {
+            "type" : "string"
+          },
+          "score" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        }
       },
       "VerifyEmailRequest" : {
         "type" : "object",

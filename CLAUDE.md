@@ -84,6 +84,17 @@ Trước khi báo xong: test backend + test, typecheck, lint, build frontend đ�
   viết tắt, tối đa 64 dạng). Chuyển nguyên hành vi từ `git show 0a4798c:src/lib/grading.ts`.
 - `Grade` / `Lang` nằm ở `app.recallo.shared` để module khác dùng được. "Ký tự" luôn là code point Unicode.
 - Tiếng Anh dùng Levenshtein có ngưỡng nên chi phí chấm tỉ lệ với độ dài: kế hoạch 05 phải giới hạn độ dài câu gõ.
+- Phiên luyện tập (`practice_sessions` / `practice_questions`, kế hoạch 05): mỗi câu lưu **ảnh chụp** `prompt` + `answers`
+  lúc tạo phiên nên chấm được cả khi từ bị sửa / xóa giữa chừng (bộ đếm bỏ qua từ đã mất). `queue_order` là hàng đợi hỏi
+  lại (null = xong), `awaiting_next` = đang hiện phản hồi (tải lại trang dựng lại đúng màn hình).
+- Mọi thao tác ghi trên phiên (`answer`, `accept`, `next`, `finish`) khóa hàng phiên `PESSIMISTIC_WRITE`; câu hỏi chỉ đọc
+  sau khi giữ khóa. `practice` chỉ vào `vocabulary` qua `VocabularyApi` (`findForPractice`, `countForPractice`,
+  `findByIds`, `recordFirstGrade`, `acceptAnswer`), không đụng repository của module khác.
+- Mã lỗi luyện tập: `SESSION_NOT_FOUND` 404, `QUESTION_NOT_FOUND` 404, `NO_ENTRIES` 409, `SESSION_FINISHED` 409,
+  `NOT_CURRENT_QUESTION` 409, `ALREADY_ANSWERED` 409, `NOT_ANSWERED` 409, `NOTHING_TO_ACCEPT` 409.
+- Gửi câu trả lời và "Tính là đúng": 120 lần / phút / người dùng (`RateLimiter`, khóa `practice:<userId>`); câu gõ tối đa 200 ký tự.
+- `StaleSessionCloser` (`@Scheduled` mỗi giờ) đóng phiên `in_progress` quá 24 giờ bằng cùng logic `finish`
+  (`PracticeService.closeIfStale` khóa hàng rồi kiểm tra lại, mỗi phiên một transaction).
 
 ## Quy trình
 

@@ -148,6 +148,16 @@ class GraderTest {
 	}
 
 	@Test
+	void answerIndexPointsAtClosestRawAnswer() {
+		assertThat(Grader.grade("bananna", List.of("Orange", "Banana"), Lang.EN).diff().orElseThrow().answerIndex())
+			.isEqualTo(1);
+		assertThat(Grader.grade("I'm hapy", List.of("I'm happy", "joyful"), Lang.EN).diff().orElseThrow().answerIndex())
+			.isZero();
+		assertThat(Grader.grade("qua tao", List.of("trái cây", "Quả táo"), Lang.VI).diff().orElseThrow().answerIndex())
+			.isEqualTo(1);
+	}
+
+	@Test
 	void correctAndWrongHaveNoDiff() {
 		assertThat(Grader.grade("apple", List.of("apple"), Lang.EN).diff()).isEmpty();
 		assertThat(Grader.grade("zzz", List.of("apple"), Lang.EN).diff()).isEmpty();

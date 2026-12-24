@@ -6,7 +6,8 @@ import { DecksPage } from '@/features/decks/DecksPage'
 import { BulkImportPage } from '@/features/decks/BulkImportPage'
 import { HistoryPage } from '@/features/history/HistoryPage'
 import { OverviewPage } from '@/features/overview/OverviewPage'
-import { PracticePage } from '@/features/practice/PracticePage'
+import { PracticeSessionPage } from '@/features/practice/PracticeSessionPage'
+import { PracticeSetupPage } from '@/features/practice/PracticeSetupPage'
 import { SettingsPage } from '@/features/settings/SettingsPage'
 import { AppShell } from './layout/AppShell'
 import { NotFoundPage } from './NotFoundPage'
@@ -14,7 +15,7 @@ import { NotFoundPage } from './NotFoundPage'
 /** Các trang bên trong khung ứng dụng. Kế hoạch sau thêm route vào đây. */
 export const appRoutes: RouteObject[] = [
   { index: true, element: <OverviewPage /> },
-  { path: 'practice', element: <PracticePage /> },
+  { path: 'practice', element: <PracticeSetupPage /> },
   { path: 'decks', element: <DecksPage /> },
   { path: 'decks/:deckId', element: <DeckDetailPage /> },
   { path: 'decks/:deckId/import', element: <BulkImportPage /> },
@@ -33,6 +34,15 @@ export const routes: RouteObject[] = [
       </RequireAuth>
     ),
     children: appRoutes,
+  },
+  // Chế độ tập trung: ngoài AppShell (không thanh điều hướng).
+  {
+    path: '/practice/:sessionId',
+    element: (
+      <RequireAuth>
+        <PracticeSessionPage />
+      </RequireAuth>
+    ),
   },
 ]
 
