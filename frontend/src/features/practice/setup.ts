@@ -49,3 +49,17 @@ export function saveSetup(setup: PracticeSetup): void {
     // Bỏ qua: trình duyệt chặn lưu trữ thì chỉ mất việc nhớ lựa chọn.
   }
 }
+
+/** Thiết lập dùng được: ưu tiên bộ chỉ định, rồi bộ lần trước còn tồn tại, không còn thì tất cả bộ. */
+export function resolveSetup(
+  saved: PracticeSetup,
+  availableDeckIds: string[],
+  preferredDeckId?: string | null,
+): PracticeSetup {
+  const ids = new Set(availableDeckIds)
+  let deckIds: string[]
+  if (preferredDeckId && ids.has(preferredDeckId)) deckIds = [preferredDeckId]
+  else deckIds = saved.deckIds.filter((id) => ids.has(id))
+  if (deckIds.length === 0) deckIds = availableDeckIds
+  return { ...saved, deckIds }
+}

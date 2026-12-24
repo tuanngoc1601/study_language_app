@@ -283,7 +283,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["listPracticeSessions"];
         put?: never;
         post: operations["createPracticeSession"];
         delete?: never;
@@ -382,6 +382,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["answerPracticeQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stats/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getOverview"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -554,6 +570,15 @@ export interface components {
             id?: string;
             providers?: string[];
         };
+        Overview: {
+            /** Format: int64 */
+            entryCount?: number;
+            /** Format: int64 */
+            hardCount?: number;
+            recentScores?: components["schemas"]["RecentScore"][];
+            /** Format: int32 */
+            streakDays?: number;
+        };
         ProvidersResponse: {
             google?: boolean;
         };
@@ -564,6 +589,14 @@ export interface components {
             /** Format: int32 */
             position?: number;
             prompt?: string[];
+        };
+        RecentScore: {
+            /** Format: int32 */
+            score?: number;
+            /** Format: uuid */
+            sessionId?: string;
+            /** Format: date-time */
+            startedAt?: string;
         };
         RegisterRequest: {
             displayName?: string;
@@ -593,10 +626,13 @@ export interface components {
             /** Format: int32 */
             answeredCount?: number;
             current?: components["schemas"]["QuestionView"];
+            deckIds?: string[];
             direction?: string;
             /** Format: int32 */
             doneCount?: number;
             feedback?: components["schemas"]["FeedbackView"];
+            /** Format: date-time */
+            finishedAt?: string;
             /** Format: uuid */
             id?: string;
             /** Format: int32 */
@@ -605,7 +641,37 @@ export interface components {
             scope?: string;
             /** Format: int32 */
             score?: number;
+            /** Format: date-time */
+            startedAt?: string;
             status?: string;
+        };
+        SessionSummary: {
+            /** Format: int32 */
+            answeredCount?: number;
+            deckIds?: string[];
+            direction?: string;
+            /** Format: date-time */
+            finishedAt?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            questionCount?: number;
+            scope?: string;
+            /** Format: int32 */
+            score?: number;
+            /** Format: date-time */
+            startedAt?: string;
+        };
+        SessionSummaryPage: {
+            items?: components["schemas"]["SessionSummary"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalItems?: number;
+            /** Format: int32 */
+            totalPages?: number;
         };
         VerifyEmailRequest: {
             token: string;
@@ -1139,6 +1205,29 @@ export interface operations {
             };
         };
     };
+    listPracticeSessions: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SessionSummaryPage"];
+                };
+            };
+        };
+    };
     createPracticeSession: {
         parameters: {
             query?: never;
@@ -1299,6 +1388,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SessionState"];
+                };
+            };
+        };
+    };
+    getOverview: {
+        parameters: {
+            query?: {
+                timeZone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Overview"];
                 };
             };
         };

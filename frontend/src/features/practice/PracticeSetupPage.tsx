@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { useDecks, type Deck } from '@/features/decks/api'
 import { useCandidateCount, useCreateSession, type PracticeDirection, type PracticeLimit, type PracticeScope } from './api'
-import { loadSetup, saveSetup, type PracticeSetup } from './setup'
+import { loadSetup, resolveSetup, saveSetup } from './setup'
 
 const SCOPES: { value: PracticeScope; label: string }[] = [
   { value: 'all', label: 'Tất cả' },
@@ -33,20 +33,16 @@ const chipClass = cn(
   'peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50',
 )
 
-function initialSetup(decks: Deck[], deckParam: string | null): PracticeSetup {
-  const saved = loadSetup()
-  const ids = new Set(decks.map((d) => d.id))
-  let deckIds: string[]
-  if (deckParam && ids.has(deckParam)) deckIds = [deckParam]
-  else deckIds = saved.deckIds.filter((id) => ids.has(id))
-  if (deckIds.length === 0) deckIds = decks.map((d) => d.id)
-  return { ...saved, deckIds }
-}
-
 function SetupForm({ decks }: { decks: Deck[] }) {
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const [setup, setSetup] = useState(() => initialSetup(decks, params.get('deck')))
+  const [setup, setSetup] = useState(() =>
+    resolveSetup(
+      loadSetup(),
+      decks.map((d) => d.id),
+      params.get('deck'),
+    ),
+  )
   const count = useCandidateCount({ deckIds: setup.deckIds, scope: setup.scope })
   const create = useCreateSession()
 

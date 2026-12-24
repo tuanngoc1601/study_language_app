@@ -606,6 +606,39 @@
       }
     },
     "/api/v1/practice-sessions" : {
+      "get" : {
+        "operationId" : "listPracticeSessions",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SessionSummaryPage"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "practice-controller" ]
+      },
       "post" : {
         "operationId" : "createPracticeSession",
         "requestBody" : {
@@ -836,6 +869,32 @@
           }
         },
         "tags" : [ "practice-controller" ]
+      }
+    },
+    "/api/v1/stats/overview" : {
+      "get" : {
+        "operationId" : "getOverview",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "timeZone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Overview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stats-controller" ]
       }
     }
   },
@@ -1315,6 +1374,29 @@
           }
         }
       },
+      "Overview" : {
+        "type" : "object",
+        "properties" : {
+          "entryCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "hardCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "recentScores" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RecentScore"
+            }
+          },
+          "streakDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "ProvidersResponse" : {
         "type" : "object",
         "properties" : {
@@ -1342,6 +1424,23 @@
             "items" : {
               "type" : "string"
             }
+          }
+        }
+      },
+      "RecentScore" : {
+        "type" : "object",
+        "properties" : {
+          "score" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sessionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },
@@ -1429,6 +1528,13 @@
           "current" : {
             "$ref" : "#/components/schemas/QuestionView"
           },
+          "deckIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
           "direction" : {
             "type" : "string"
           },
@@ -1438,6 +1544,10 @@
           },
           "feedback" : {
             "$ref" : "#/components/schemas/FeedbackView"
+          },
+          "finishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
           },
           "id" : {
             "type" : "string",
@@ -1460,8 +1570,81 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
           "status" : {
             "type" : "string"
+          }
+        }
+      },
+      "SessionSummary" : {
+        "type" : "object",
+        "properties" : {
+          "answeredCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "deckIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "direction" : {
+            "type" : "string"
+          },
+          "finishedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "questionCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "scope" : {
+            "type" : "string"
+          },
+          "score" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "SessionSummaryPage" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SessionSummary"
+            }
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalItems" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalPages" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

@@ -278,4 +278,20 @@ class PracticeEntriesTest {
 		api.acceptAnswer(user.id(), UUID.randomUUID(), Lang.EN, "x", Optional.of(Grade.WRONG));
 	}
 
+	@Test
+	void countsEntriesAndHardEntries() {
+		AuthUser user = newUser();
+		Deck deck = newDeck(user);
+		Instant t = at("2026-01-01T00:00");
+		entry(user, deck, "zero", t, 0, 0);
+		entry(user, deck, "mostlyRight", t, 3, 1);
+		entry(user, deck, "equal", t, 1, 1);
+		entry(user, deck, "wrongOnly", t, 0, 2);
+		AuthUser other = newUser();
+		entry(other, newDeck(other), "foreign", t, 0, 5);
+		em.flush();
+		assertThat(api.countEntries(user.id())).isEqualTo(new VocabularyApi.EntryCounts(4, 2));
+		assertThat(api.countEntries(newUser().id())).isEqualTo(new VocabularyApi.EntryCounts(0, 0));
+	}
+
 }

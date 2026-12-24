@@ -1,5 +1,6 @@
 package app.recallo.practice.web;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -44,11 +45,20 @@ public final class PracticeDtos {
 
 	/**
 	 * Trạng thái phiên: {@code current} là câu đang hỏi (null khi xong), {@code feedback} chỉ có sau khi trả lời,
-	 * {@code results} chỉ có khi phiên đã kết thúc.
+	 * {@code results} chỉ có khi phiên đã kết thúc,
+	 * {@code finishedAt} null khi đang làm.
 	 */
 	public record SessionState(UUID id, String status, String direction, String scope, int questionCount,
 			int answeredCount, int doneCount, Integer score, QuestionView current, FeedbackView feedback,
-			List<ResultView> results) {
+			List<ResultView> results, List<UUID> deckIds, Instant startedAt, Instant finishedAt) {
+	}
+
+	/** Một dòng trong lịch sử: phiên đã kết thúc và có ít nhất một câu được trả lời. */
+	public record SessionSummary(UUID id, String direction, String scope, List<UUID> deckIds, int questionCount,
+			int answeredCount, int score, Instant startedAt, Instant finishedAt) {
+	}
+
+	public record SessionSummaryPage(List<SessionSummary> items, int page, int size, long totalItems, int totalPages) {
 	}
 
 }

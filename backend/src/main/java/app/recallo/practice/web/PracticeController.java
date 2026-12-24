@@ -19,6 +19,7 @@ import app.recallo.practice.web.PracticeDtos.AnswerRequest;
 import app.recallo.practice.web.PracticeDtos.CandidateCount;
 import app.recallo.practice.web.PracticeDtos.CreateSessionRequest;
 import app.recallo.practice.web.PracticeDtos.SessionState;
+import app.recallo.practice.web.PracticeDtos.SessionSummaryPage;
 import io.swagger.v3.oas.annotations.Operation;
 
 @RestController
@@ -35,6 +36,13 @@ class PracticeController {
 	@Operation(operationId = "createPracticeSession")
 	SessionState create(@AuthenticationPrincipal AuthUser user, @RequestBody CreateSessionRequest request) {
 		return practice.create(user.id(), request);
+	}
+
+	@GetMapping("/api/v1/practice-sessions")
+	@Operation(operationId = "listPracticeSessions")
+	SessionSummaryPage list(@AuthenticationPrincipal AuthUser user, @RequestParam(required = false) Integer page,
+			@RequestParam(required = false) Integer size) {
+		return practice.list(user.id(), page, size);
 	}
 
 	@GetMapping("/api/v1/practice-sessions/candidates")

@@ -5,6 +5,7 @@ import { DeckDetailPage } from '@/features/decks/DeckDetailPage'
 import { DecksPage } from '@/features/decks/DecksPage'
 import { BulkImportPage } from '@/features/decks/BulkImportPage'
 import { HistoryPage } from '@/features/history/HistoryPage'
+import { SessionDetailPage } from '@/features/history/SessionDetailPage'
 import { OverviewPage } from '@/features/overview/OverviewPage'
 import { PracticeSessionPage } from '@/features/practice/PracticeSessionPage'
 import { PracticeSetupPage } from '@/features/practice/PracticeSetupPage'
@@ -20,6 +21,7 @@ export const appRoutes: RouteObject[] = [
   { path: 'decks/:deckId', element: <DeckDetailPage /> },
   { path: 'decks/:deckId/import', element: <BulkImportPage /> },
   { path: 'history', element: <HistoryPage /> },
+  { path: 'history/:sessionId', element: <SessionDetailPage /> },
   { path: 'settings', element: <SettingsPage /> },
   { path: '*', element: <NotFoundPage /> },
 ]
