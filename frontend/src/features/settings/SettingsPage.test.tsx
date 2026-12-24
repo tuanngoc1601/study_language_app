@@ -48,7 +48,10 @@ function renderPage({ hasPassword = true, providers = [], putResponses = [{ stat
     http.put('*/api/v1/me/password', async ({ request }) => {
       putBodies.push(await request.json())
       const next = queue.length > 1 ? queue.shift()! : queue[0]
-      if (next.status === 204) return new HttpResponse(null, { status: 204 })
+      if (next.status === 204) {
+        current = { ...current, hasPassword: true }
+        return new HttpResponse(null, { status: 204 })
+      }
       const b = next.body as { code: string; detail: string }
       return problem(next.status, b.code, b.detail)
     }),
@@ -91,6 +94,8 @@ it('lưu tên hiển thị và cập nhật avatar', async () => {
   await waitFor(() => expect(success).toHaveBeenCalledWith('Đã lưu tên hiển thị'))
   expect(screen.getByTestId('probe')).toHaveTextContent('Lan')
   expect(meCalls).toBe(1)
+  expect(input).toHaveValue('Lan')
+  expect(screen.getByRole('button', { name: 'Lưu' })).toBeDisabled()
 })
 
 it('báo lỗi tên rỗng ngay dưới ô', async () => {
@@ -159,11 +164,14 @@ it('đặt mật khẩu cho tài khoản Google', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Đặt mật khẩu' }))
   await waitFor(() => expect(success).toHaveBeenCalledWith('Đã đặt mật khẩu'))
   expect(putBodies[0]).toEqual({ newPassword: 'matkhau-moi-1' })
+  expect(await screen.findByRole('heading', { name: 'Đổi mật khẩu' })).toBeInTheDocument()
+  expect(screen.getByLabelText('Mật khẩu hiện tại')).toBeInTheDocument()
 })
 
 it('chọn giao diện tối', async () => {
   renderPage()
   await userEvent.click(await screen.findByRole('radio', { name: 'Tối' }))
+  expect(screen.getByRole('radio', { name: 'Tối' })).toHaveAttribute('data-state', 'checked')
   expect(document.documentElement).toHaveClass('dark')
   expect(localStorage.getItem('recallo-theme')).toBe('dark')
 })

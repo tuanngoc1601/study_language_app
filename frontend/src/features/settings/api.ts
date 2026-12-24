@@ -19,7 +19,10 @@ export function useChangePassword() {
       await unwrap(await api.PUT('/api/v1/me/password', { body }))
     },
     // hasPassword có thể vừa đổi (tài khoản Google đặt mật khẩu lần đầu).
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ME_KEY }),
+    // Không await: làm mới /me đổi hasPassword và dựng lại form, không được chặn toast ở nơi gọi.
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ME_KEY })
+    },
   })
 }
 

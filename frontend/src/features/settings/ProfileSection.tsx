@@ -23,7 +23,10 @@ export function ProfileSection({ me }: { me: Me }) {
 
   function submit(values: ProfileValues) {
     update.mutate(values, {
-      onSuccess: () => toast.success('Đã lưu tên hiển thị'),
+      onSuccess: (saved) => {
+        reset({ displayName: saved.displayName })
+        toast.success('Đã lưu tên hiển thị')
+      },
       onError: (error) => {
         if (error instanceof ApiError && error.fieldErrors.displayName) {
           form.setError('displayName', { message: error.fieldErrors.displayName })

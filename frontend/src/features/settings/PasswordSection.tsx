@@ -29,7 +29,10 @@ export function PasswordSection({ hasPassword }: { hasPassword: boolean }) {
         form.reset(EMPTY)
       },
       onError: (error) => {
-        if (!(error instanceof ApiError)) return
+        if (!(error instanceof ApiError)) {
+          toast.error(error.message)
+          return
+        }
         if (error.code === 'WRONG_PASSWORD') {
           form.setError('currentPassword', { message: error.message })
           return
