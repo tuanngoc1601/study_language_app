@@ -19,7 +19,7 @@ export type CreateSessionBody =
 
 export const sessionKey = (id: string) => ['practice-sessions', id] as const
 
-const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
+export const browserTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 export function useCandidateCount({ deckIds, scope }: { deckIds: string[]; scope: PracticeScope }) {
   const sorted = [...deckIds].sort()
