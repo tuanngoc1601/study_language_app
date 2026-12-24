@@ -1,7 +1,9 @@
 package app.recallo.identity.web;
 
 import static app.recallo.identity.IdentityTestSupport.as;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -12,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -58,6 +61,44 @@ class MeControllerTest {
 		users.deleteById(user.id());
 
 		mvc.perform(get("/api/v1/me").with(as(user)))
+			.andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+	}
+
+	private org.springframework.test.web.servlet.ResultActions rename(AuthUser user, String name) throws Exception {
+		return mvc.perform(patch("/api/v1/me").with(as(user))
+			.with(csrf())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"displayName\":\"" + name + "\"}"));
+	}
+
+	@Test
+	void renamesAndReturnsProfile() throws Exception {
+		AuthUser user = IdentityTestSupport.verifiedUser(users, encoder, "rename@gmail.com", "matkhau123");
+
+		rename(user, "  Ngọc  ").andExpect(status().isOk()).andExpect(jsonPath("$.displayName").value("Ngọc"));
+
+		mvc.perform(get("/api/v1/me").with(as(user)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.displayName").value("Ngọc"));
+	}
+
+	@Test
+	void rejectsBlankOrTooLongName() throws Exception {
+		AuthUser user = IdentityTestSupport.verifiedUser(users, encoder, "len@gmail.com", "matkhau123");
+
+		rename(user, "   ").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.errors[0].field").value("displayName"))
+			.andExpect(jsonPath("$.errors[0].message").value("Tên hiển thị cần 1–60 ký tự"));
+		rename(user, "a".repeat(61)).andExpect(status().isBadRequest());
+		rename(user, "a".repeat(60)).andExpect(status().isOk());
+	}
+
+	@Test
+	void renameRequiresLogin() throws Exception {
+		mvc.perform(patch("/api/v1/me").with(csrf())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("{\"displayName\":\"X\"}"))
 			.andExpect(status().isUnauthorized())
 			.andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
 	}

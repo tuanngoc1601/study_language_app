@@ -39,6 +39,15 @@ public final class AuthDtos {
 
 	}
 
+	public record UpdateProfileRequest(
+			@Size(min = 1, max = 60, message = "Tên hiển thị cần 1–60 ký tự") String displayName) {
+
+		public UpdateProfileRequest {
+			displayName = displayName == null ? "" : displayName.strip();
+		}
+
+	}
+
 	public record RegisterResponse(String email) {
 	}
 
