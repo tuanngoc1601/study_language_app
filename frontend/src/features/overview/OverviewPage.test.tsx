@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { QueryClient } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { toast } from 'sonner'
 import { createMemoryRouter, RouterProvider, useParams } from 'react-router'
@@ -73,7 +74,7 @@ function renderPage({
     { initialEntries: ['/'] },
   )
   render(
-    <Providers>
+    <Providers client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <RouterProvider router={router} />
     </Providers>,
   )
@@ -134,12 +135,11 @@ it('liệt kê bộ từ với link luyện', async () => {
 it('hiện lỗi và tải lại được khi không tải được tổng quan', async () => {
   renderPage()
   server.use(http.get('*/api/v1/stats/overview', () => HttpResponse.json({ code: 'INTERNAL' }, { status: 500 })))
-  // React Query thử lại 3 lần (1s + 2s + 4s) trước khi báo lỗi.
-  const retry = await screen.findByRole('button', { name: 'Thử lại' }, { timeout: 9000 })
+  const retry = await screen.findByRole('button', { name: 'Thử lại' })
   server.use(http.get('*/api/v1/stats/overview', () => HttpResponse.json(overview)))
   await userEvent.click(retry)
   expect(await screen.findByText('248 từ đã lưu')).toBeInTheDocument()
-}, 20000)
+})
 
 it('báo lỗi bằng toast khi tạo phiên thất bại và mở lại nút', async () => {
   const error = vi.spyOn(toast, 'error')
@@ -151,9 +151,9 @@ it('báo lỗi bằng toast khi tạo phiên thất bại và mở lại nút', 
 
 it('báo khi không đếm được số từ phù hợp', async () => {
   renderPage({ countStatus: 500 })
-  expect(await screen.findByText('Không đếm được số từ phù hợp', {}, { timeout: 9000 })).toBeInTheDocument()
+  expect(await screen.findByText('Không đếm được số từ phù hợp')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
-}, 20000)
+})
 
 it('mời chọn lại khi chưa có bộ từ nào nhưng đã có từ', async () => {
   renderPage({ decks: [] })
