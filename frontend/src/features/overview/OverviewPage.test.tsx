@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
+import { toast } from 'sonner'
 import { createMemoryRouter, RouterProvider, useParams } from 'react-router'
 import { Providers } from '@/app/providers'
 import { server } from '@/test/server'
@@ -33,7 +34,15 @@ function renderPage({
   decks = [deck('d1', 'IELTS')],
   stats = overview,
   count = 64,
-}: { decks?: ReturnType<typeof deck>[]; stats?: typeof overview; count?: number } = {}) {
+  countStatus = 200,
+  postStatus = 200,
+}: {
+  decks?: ReturnType<typeof deck>[]
+  stats?: typeof overview
+  count?: number
+  countStatus?: number
+  postStatus?: number
+} = {}) {
   postBody = undefined
   server.use(
     http.get('*/api/v1/auth/csrf', () => HttpResponse.json({ token: 't', headerName: 'X-XSRF-TOKEN' })),
@@ -42,9 +51,16 @@ function renderPage({
     ),
     http.get('*/api/v1/decks', () => HttpResponse.json(decks)),
     http.get('*/api/v1/stats/overview', () => HttpResponse.json(stats)),
-    http.get('*/api/v1/practice-sessions/candidates', () => HttpResponse.json({ count })),
+    http.get('*/api/v1/practice-sessions/candidates', () => countStatus === 200 ? HttpResponse.json({ count }) : HttpResponse.json({ code: 'INTERNAL' }, { status: countStatus }),
+    ),
     http.post('*/api/v1/practice-sessions', async ({ request }) => {
       postBody = await request.json()
+      if (postStatus !== 200) {
+        return HttpResponse.json(
+          { code: 'NO_ENTRIES', detail: 'Không có từ phù hợp', status: postStatus },
+          { status: postStatus, headers: { 'Content-Type': 'application/problem+json' } },
+        )
+      }
       return HttpResponse.json({ id: 's2' })
     }),
   )
@@ -113,4 +129,33 @@ it('liệt kê bộ từ với link luyện', async () => {
   expect(await screen.findByRole('link', { name: 'Luyện bộ IELTS' })).toHaveAttribute('href', '/practice?deck=d1')
   expect(screen.getByRole('link', { name: 'Xem tất cả bộ từ' })).toHaveAttribute('href', '/decks')
   expect(screen.queryByRole('link', { name: 'Luyện bộ Bộ 6' })).not.toBeInTheDocument()
+})
+
+it('hiện lỗi và tải lại được khi không tải được tổng quan', async () => {
+  renderPage()
+  server.use(http.get('*/api/v1/stats/overview', () => HttpResponse.json({ code: 'INTERNAL' }, { status: 500 })))
+  // React Query thử lại 3 lần (1s + 2s + 4s) trước khi báo lỗi.
+  const retry = await screen.findByRole('button', { name: 'Thử lại' }, { timeout: 9000 })
+  server.use(http.get('*/api/v1/stats/overview', () => HttpResponse.json(overview)))
+  await userEvent.click(retry)
+  expect(await screen.findByText('248 từ đã lưu')).toBeInTheDocument()
+}, 20000)
+
+it('báo lỗi bằng toast khi tạo phiên thất bại và mở lại nút', async () => {
+  const error = vi.spyOn(toast, 'error')
+  renderPage({ postStatus: 409 })
+  await userEvent.click(await screen.findByRole('button', { name: 'Bắt đầu luyện' }))
+  await vi.waitFor(() => expect(error).toHaveBeenCalledWith('Không có từ phù hợp'))
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Bắt đầu luyện' })).toBeEnabled())
+})
+
+it('báo khi không đếm được số từ phù hợp', async () => {
+  renderPage({ countStatus: 500 })
+  expect(await screen.findByText('Không đếm được số từ phù hợp', {}, { timeout: 9000 })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
+}, 20000)
+
+it('mời chọn lại khi chưa có bộ từ nào nhưng đã có từ', async () => {
+  renderPage({ decks: [] })
+  expect(await screen.findByRole('link', { name: 'Chọn lại' })).toHaveAttribute('href', '/practice')
 })

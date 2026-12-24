@@ -17,7 +17,8 @@ export function QuickStartCard({ decks }: { decks: Deck[] }) {
   const count = useCandidateCount({ deckIds: setup.deckIds, scope: setup.scope })
   const create = useCreateSession()
 
-  const available = count.data
+  const noDecks = setup.deckIds.length === 0
+  const available = noDecks ? 0 : count.data
   const n = available === undefined ? 0 : Math.min(setup.limit ?? available, available)
 
   function start() {
@@ -32,7 +33,14 @@ export function QuickStartCard({ decks }: { decks: Deck[] }) {
   return (
     <Card>
       <CardContent className="flex flex-wrap items-center justify-between gap-4">
-        {available === undefined ? (
+        {count.isError && !noDecks ? (
+          <>
+            <p className="text-muted-foreground">Không đếm được số từ phù hợp</p>
+            <Button variant="outline" className="h-11" onClick={() => void count.refetch()}>
+              Thử lại
+            </Button>
+          </>
+        ) : available === undefined ? (
           <Skeleton className="h-11 w-full" aria-label="Đang đếm từ" />
         ) : available > 0 ? (
           <>

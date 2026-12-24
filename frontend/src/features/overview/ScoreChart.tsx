@@ -16,12 +16,13 @@ export function ScoreChart({ scores }: { scores: RecentScore[] }) {
         return (
           <li key={s.sessionId ?? i} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
             <span className="sr-only">{`${date}: ${score} điểm`}</span>
-            <span aria-hidden className="text-xs font-medium tabular-nums">
-              {score}
-            </span>
-            <div className="flex w-full max-w-10 flex-1 items-end">
+            <div className="flex w-full max-w-10 flex-1 flex-col items-center justify-end">
+              <span aria-hidden className="mb-1 text-xs font-medium tabular-nums">
+                {score}
+              </span>
               <div
                 aria-hidden
+                data-testid="score-bar"
                 className="w-full rounded-t-[4px] bg-primary"
                 style={{ height: `${Math.min(100, Math.max(2, score))}%` }}
               />

@@ -57,7 +57,7 @@ export function OverviewPage() {
                 <Stat value={stats.streakDays} label="ngày liên tiếp" />
               </div>
               <section className="space-y-3">
-                <h2 className="text-lg font-semibold">Điểm gần đây</h2>
+                <h2 className="text-lg font-semibold">Điểm 7 phiên gần nhất</h2>
                 <ScoreChart scores={stats.recentScores ?? []} />
               </section>
               <section className="space-y-3">
@@ -98,7 +98,13 @@ function Stat({ value, label }: { value: number | undefined; label: string }) {
   return (
     <Card size="sm">
       <CardContent className="text-center">
-        <p className="text-sm">{`${value ?? 0} ${label}`}</p>
+        <span className="sr-only">{`${value ?? 0} ${label}`}</span>
+        <p aria-hidden className="text-2xl font-semibold tabular-nums">
+          {value ?? 0}
+        </p>
+        <p aria-hidden className="text-xs text-muted-foreground">
+          {label}
+        </p>
       </CardContent>
     </Card>
   )
