@@ -20,7 +20,7 @@ function dayKey(date: Date, timeZone: string): string {
   return `${get('year')}-${get('month')}-${get('day')}`
 }
 
-function fullDate(date: Date, timeZone: string): string {
+export function fullDate(date: Date, timeZone: string): string {
   return new Intl.DateTimeFormat('vi-VN', {
     timeZone,
     weekday: 'long',
