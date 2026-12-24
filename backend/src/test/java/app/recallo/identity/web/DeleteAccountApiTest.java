@@ -76,6 +76,11 @@ class DeleteAccountApiTest {
 				values (?, ?, 'vi-en', 'all', array[?]::uuid[], 'in_progress', 1, now())
 				""", sessionA, a.id(), deckA);
 		jdbc.update("""
+				insert into practice_sessions (id, user_id, direction, scope, deck_ids, source_session_id, status,
+				question_count, started_at)
+				values (?, ?, 'vi-en', 'retry', array[?]::uuid[], ?, 'in_progress', 1, now())
+				""", UUID.randomUUID(), a.id(), deckA, sessionA);
+		jdbc.update("""
 				insert into practice_questions (id, session_id, entry_id, position, direction, prompt, answers)
 				values (?, ?, ?, 0, 'vi-en', array['quả táo'], array['apple'])
 				""", UUID.randomUUID(), sessionA, entryA);

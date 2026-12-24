@@ -82,7 +82,7 @@ class MeController {
 	@DeleteMapping("/api/v1/me")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Operation(operationId = "deleteMe")
-	void deleteMe(@AuthenticationPrincipal AuthUser user, @RequestBody DeleteAccountRequest body,
+	void deleteMe(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody DeleteAccountRequest body,
 			HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
 		if (user == null) {
 			throw unauthenticated();
