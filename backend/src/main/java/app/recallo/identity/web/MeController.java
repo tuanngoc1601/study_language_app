@@ -4,11 +4,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import app.recallo.identity.AuthUser;
+import app.recallo.identity.application.AccountService;
 import app.recallo.identity.application.ProfileService;
+import app.recallo.identity.web.AuthDtos.ChangePasswordRequest;
 import app.recallo.identity.web.AuthDtos.MeResponse;
 import app.recallo.identity.web.AuthDtos.UpdateProfileRequest;
 import app.recallo.shared.web.ApiException;
@@ -22,8 +26,11 @@ class MeController {
 
 	private final ProfileService profiles;
 
-	MeController(ProfileService profiles) {
+	private final AccountService accounts;
+
+	MeController(ProfileService profiles, AccountService accounts) {
 		this.profiles = profiles;
+		this.accounts = accounts;
 	}
 
 	@GetMapping("/api/v1/me")
@@ -42,6 +49,27 @@ class MeController {
 			throw unauthenticated();
 		}
 		return profiles.rename(user.id(), body.displayName()).map(MeResponse::of).orElseThrow(() -> goneUser(request));
+	}
+
+	@PutMapping("/api/v1/me/password")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	@Operation(operationId = "changePassword")
+	void changePassword(@AuthenticationPrincipal AuthUser user, @Valid @RequestBody ChangePasswordRequest body,
+			HttpServletRequest request) {
+		if (user == null) {
+			throw unauthenticated();
+		}
+		HttpSession session = request.getSession(false);
+		try {
+			accounts.changePassword(user.id(), body.currentPassword(), body.newPassword(),
+					session == null ? null : session.getId());
+		}
+		catch (ApiException e) {
+			if ("UNAUTHENTICATED".equals(e.code())) {
+				throw goneUser(request);
+			}
+			throw e;
+		}
 	}
 
 	// Người dùng đã bị xóa: bỏ phiên cũ.

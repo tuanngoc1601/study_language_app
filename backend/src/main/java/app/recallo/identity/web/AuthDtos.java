@@ -48,6 +48,9 @@ public final class AuthDtos {
 
 	}
 
+	public record ChangePasswordRequest(String currentPassword, @ValidPassword String newPassword) {
+	}
+
 	public record RegisterResponse(String email) {
 	}
 

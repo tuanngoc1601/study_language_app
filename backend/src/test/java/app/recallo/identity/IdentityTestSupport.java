@@ -92,6 +92,21 @@ public final class IdentityTestSupport {
 			return exchange(HttpMethod.POST, path, jsonBody, cookies.get("XSRF-TOKEN"));
 		}
 
+		public ResponseEntity<String> put(String path, String jsonBody) {
+			return exchange(HttpMethod.PUT, path, jsonBody, csrfToken());
+		}
+
+		public ResponseEntity<String> delete(String path, String jsonBody) {
+			return exchange(HttpMethod.DELETE, path, jsonBody, csrfToken());
+		}
+
+		private String csrfToken() {
+			if (!cookies.containsKey("XSRF-TOKEN")) {
+				get("/api/v1/auth/csrf");
+			}
+			return cookies.get("XSRF-TOKEN");
+		}
+
 		/** POST với header {@code X-XSRF-TOKEN} tùy ý ({@code null} = không gửi header); vẫn gửi cookie. */
 		public ResponseEntity<String> post(String path, String jsonBody, String csrfHeader) {
 			return exchange(HttpMethod.POST, path, jsonBody, csrfHeader);

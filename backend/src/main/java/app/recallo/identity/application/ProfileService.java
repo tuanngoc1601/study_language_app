@@ -1,6 +1,6 @@
 package app.recallo.identity.application;
 
-import java.time.Instant;
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,9 +21,12 @@ public class ProfileService {
 
 	private final UserIdentityRepository identities;
 
-	public ProfileService(UserRepository users, UserIdentityRepository identities) {
+	private final Clock clock;
+
+	public ProfileService(UserRepository users, UserIdentityRepository identities, Clock clock) {
 		this.users = users;
 		this.identities = identities;
+		this.clock = clock;
 	}
 
 	@Transactional(readOnly = true)
@@ -34,7 +37,7 @@ public class ProfileService {
 	@Transactional
 	public Optional<Profile> rename(UUID userId, String displayName) {
 		return users.findById(userId).map(user -> {
-			user.rename(displayName, Instant.now());
+			user.rename(displayName, clock.instant());
 			return toProfile(user);
 		});
 	}
