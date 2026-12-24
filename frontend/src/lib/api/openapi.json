@@ -870,6 +870,32 @@
         },
         "tags" : [ "practice-controller" ]
       }
+    },
+    "/api/v1/stats/overview" : {
+      "get" : {
+        "operationId" : "getOverview",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "timeZone",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Overview"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stats-controller" ]
+      }
     }
   },
   "components" : {
@@ -1348,6 +1374,29 @@
           }
         }
       },
+      "Overview" : {
+        "type" : "object",
+        "properties" : {
+          "entryCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "hardCount" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "recentScores" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RecentScore"
+            }
+          },
+          "streakDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "ProvidersResponse" : {
         "type" : "object",
         "properties" : {
@@ -1375,6 +1424,23 @@
             "items" : {
               "type" : "string"
             }
+          }
+        }
+      },
+      "RecentScore" : {
+        "type" : "object",
+        "properties" : {
+          "score" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sessionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         }
       },

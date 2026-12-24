@@ -388,6 +388,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stats/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -554,6 +570,15 @@ export interface components {
             id?: string;
             providers?: string[];
         };
+        Overview: {
+            /** Format: int64 */
+            entryCount?: number;
+            /** Format: int64 */
+            hardCount?: number;
+            recentScores?: components["schemas"]["RecentScore"][];
+            /** Format: int32 */
+            streakDays?: number;
+        };
         ProvidersResponse: {
             google?: boolean;
         };
@@ -564,6 +589,14 @@ export interface components {
             /** Format: int32 */
             position?: number;
             prompt?: string[];
+        };
+        RecentScore: {
+            /** Format: int32 */
+            score?: number;
+            /** Format: uuid */
+            sessionId?: string;
+            /** Format: date-time */
+            startedAt?: string;
         };
         RegisterRequest: {
             displayName?: string;
@@ -1355,6 +1388,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SessionState"];
+                };
+            };
+        };
+    };
+    getOverview: {
+        parameters: {
+            query?: {
+                timeZone?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Overview"];
                 };
             };
         };

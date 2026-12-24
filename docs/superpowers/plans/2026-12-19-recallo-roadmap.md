@@ -97,11 +97,13 @@ Các tên dưới đây là cam kết: giai đoạn sau dùng đúng tên / ki�
   Ba case `session.test.ts` (xáo trộn, giới hạn số câu, phạm vi) chuyển ở kế hoạch 05.
 
 ### 05 → 06
-- **Làm ở kế hoạch 06** (kế hoạch 05 không tạo): `PracticeApi`, `PracticeSessionFinished` và `GET /practice-sessions?page=`.
-  Lịch sử phải ẩn phiên có `answered_count = 0` (phiên dừng khi chưa trả lời câu nào vẫn được lưu).
-- `app.recallo.practice.PracticeApi`:
-  - `Page<SessionSummary> listFinished(UUID userId, Pageable page)`
-  - `Optional<SessionDetail> findDetail(UUID userId, UUID sessionId)`
-  - `List<SessionSummary> recentFinished(UUID userId, int limit)`
-  - `List<LocalDate> practiceDays(UUID userId, ZoneId zone)` — dùng tính chuỗi ngày học liên tiếp.
-- Sự kiện `app.recallo.practice.PracticeSessionFinished(UUID userId, UUID sessionId, int score)`.
+- **Phiên được tính** = `status = 'finished'` và `answered_count > 0` (phiên dừng khi chưa trả lời câu nào vẫn được lưu
+  nhưng không hiện ở đâu).
+- `app.recallo.practice.PracticeApi` (kế hoạch 06): `record FinishedSession(UUID id, int score, Instant startedAt)`,
+  `List<FinishedSession> recentFinished(UUID userId, int limit)` (mới nhất trước),
+  `List<LocalDate> practiceDays(UUID userId, ZoneId zone)` (không trùng, giảm dần). `stats` còn dùng
+  `VocabularyApi.countEntries(userId): EntryCounts(total, hard)`.
+- Ruling 1: lịch sử ở `practice` (`GET /practice-sessions?page=&size=`; chi tiết dùng `GET /practice-sessions/{id}`),
+  nên `PracticeApi` không có `listFinished` / `findDetail`.
+- Ruling 2: không có sự kiện `PracticeSessionFinished` (chưa có listener; Tổng quan đọc trực tiếp qua `PracticeApi`).
+- `stats` mở `GET /stats/overview?timeZone=` → `Overview(entryCount, hardCount, streakDays, recentScores)`.

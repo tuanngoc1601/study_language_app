@@ -96,6 +96,16 @@ Trước khi báo xong: test backend + test, typecheck, lint, build frontend đ�
 - `StaleSessionCloser` (`@Scheduled` mỗi giờ) đóng phiên `in_progress` quá 24 giờ bằng cùng logic `finish`
   (`PracticeService.closeIfStale` khóa hàng rồi kiểm tra lại, mỗi phiên một transaction).
 
+## Module stats (tổng quan)
+
+- `app.recallo.stats` chỉ đọc qua `practice.PracticeApi` (`recentFinished`, `practiceDays`) và
+  `vocabulary.VocabularyApi.countEntries`; `GET /api/v1/stats/overview?timeZone=` (`getOverview`), timeZone sai / thiếu → 400 `VALIDATION_FAILED`.
+- "Phiên được tính" = `finished` và `answered_count > 0` (dùng cho lịch sử, điểm gần đây, chuỗi ngày). Ngày của phiên =
+  ngày của `started_at` theo múi giờ người dùng (đổi sang `LocalDate` trong Java).
+- Chuỗi ngày (`Streak.days`): đếm lùi các ngày liền nhau từ hôm nay, hoặc từ hôm qua nếu hôm nay chưa học; không có → 0.
+  `recentScores` tối đa 7, cũ nhất trước.
+- Lịch sử nằm ở `practice` (`GET /practice-sessions?page=&size=`), không ở `stats`.
+
 ## Quy trình
 
 Dùng plugin **Superpowers**: brainstorming → writing-plans → TDD → verification-before-completion →
